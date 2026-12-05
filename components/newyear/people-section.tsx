@@ -77,7 +77,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
           <NameForm
             key={editing.id}
             initial={editing.name}
-            submitLabel="改好了"
+            submitLabel="儲存"
             existing={ledger.people.filter(person => person.id !== editing.id)}
             onSubmit={name => {
               if (name !== editing.name) ledger.renamePerson(editing, name)

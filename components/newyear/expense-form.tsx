@@ -66,7 +66,9 @@ export function ExpenseForm({
     splitHint: React.useId()
   }
 
-  const amountNumber = amount === '' ? NaN : Number(amount)
+  // 只記整數元：小數點後面的不算
+  const wholePart = amount.split('.')[0]
+  const amountNumber = wholePart === '' ? NaN : Number(wholePart)
   const amountOk =
     Number.isInteger(amountNumber) &&
     amountNumber >= EXPENSE_LIMITS.minAmount &&
@@ -172,19 +174,19 @@ export function ExpenseForm({
             type="text"
             inputMode="numeric"
             autoComplete="off"
-            maxLength={7}
+            maxLength={10}
             placeholder="0"
             value={amount}
             aria-invalid={!!problems.amount}
             aria-describedby={problems.amount ? ids.amountHint : undefined}
             onChange={event => {
-              // 只收整數：全形數字轉半形；小數點後面的不要；貼上「1,250」或「1250 元」也只留數字
-              const halfWidth = event.target.value.replace(/[０-９]/g, c =>
-                String.fromCharCode(c.charCodeAt(0) - 0xfee0)
-              )
-              const whole = halfWidth.split(/[.．]/)[0]
-              const digits = whole.replace(/\D/g, '').replace(/^0+/, '')
-              setAmount(digits.slice(0, 7))
+              // 全形數字轉半形；只留數字與第一個小數點；小數點後面的不算進金額（下面會提示）
+              const halfWidth = event.target.value
+                .replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+                .replace(/．/g, '.')
+              const [whole = '', ...rest] = halfWidth.replace(/[^\d.]/g, '').split('.')
+              const digits = whole.replace(/^0+/, '').slice(0, 7)
+              setAmount(rest.length > 0 ? `${digits}.${rest.join('').slice(0, 2)}` : digits)
               if (digits) clear('amount')
             }}
             className={cn(
@@ -196,6 +198,12 @@ export function ExpenseForm({
           />
         </div>
         <Problem id={ids.amountHint} text={problems.amount} />
+        {amount.includes('.') && !problems.amount && (
+          <p className="text-sm leading-[22px] text-[#4A6353]">
+            只記整數，小數點後面的不算
+            {amountOk ? `（記成 ${formatNT(amountNumber)}）` : ''}
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-1.5">
