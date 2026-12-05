@@ -30,7 +30,7 @@ export interface LedgerNotice {
 
 /** 刪除之後「復原」按鈕留多久（毫秒）；過了還是可以到「最近刪除」找回來 */
 const UNDO_MS = 10000
-const NOTICE_MS = 5000
+const NOTICE_MS = 9000
 
 const upsert = <T extends { id: string }>(list: T[], next: T) =>
   list.some(entry => entry.id === next.id)

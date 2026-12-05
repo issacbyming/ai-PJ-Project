@@ -44,12 +44,17 @@ export function RecentlyDeleted({
         aria-controls={listId}
         onClick={() => setOpen(!open)}
         className={cn(
-          'flex h-11 items-center gap-1.5 rounded-xl px-1 text-[15px] text-[#4A6353] underline underline-offset-4',
+          'flex min-h-[52px] w-full items-center gap-2.5 rounded-xl border border-[#C9D6CC] bg-white px-3.5 py-2 text-left text-[#12301F]',
           FOCUS
         )}
       >
         <TrashIcon />
-        最近刪除（{rows.length}）
+        <span className="min-w-0 flex-1 leading-[22px]">
+          <span className="text-[15px] font-bold">
+            最近刪除（{rows.length}）
+          </span>
+          <span className="text-sm text-[#4A6353]">・刪錯了可以從這裡復原</span>
+        </span>
         <svg
           width="14"
           height="14"
@@ -60,7 +65,7 @@ export function RecentlyDeleted({
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
-          className={cn('shrink-0', open && 'rotate-180')}
+          className={cn('shrink-0 text-[#4A6353]', open && 'rotate-180')}
         >
           <path d="M3 5l4 4 4-4" />
         </svg>
@@ -81,14 +86,16 @@ export function RecentlyDeleted({
                 >
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-[15px] leading-[22px]">
-                      <span className="mr-1.5 inline-flex h-6 items-center rounded-md bg-[#E3EBE1] px-1.5 align-[1px] text-xs font-bold text-[#4A6353]">
+                      <span className="mr-1.5 inline-flex h-6 items-center rounded-md bg-[#E3EBE1] px-1.5 align-[1px] text-[13px] font-bold text-[#4A6353]">
                         {row.kindLabel}
                       </span>
                       <span className="font-bold">{row.label}</span>
                     </p>
                     <p className="mt-0.5 text-[13px] leading-5 text-[#5D7566]">
                       {[
-                        `${formatTime(row.createdAt)} ${row.who ? `${row.who}刪的` : '刪除'}`,
+                        `${formatTime(row.createdAt)} ${
+                          row.who ? `${row.who}刪的` : '刪除'
+                        }`,
                         row.detail
                       ]
                         .filter(Boolean)
@@ -129,7 +136,7 @@ function TrashIcon() {
       strokeWidth="1.6"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="shrink-0"
+      className="shrink-0 text-[#4A6353]"
     >
       <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4" />
     </svg>
@@ -140,7 +147,7 @@ function formatTime(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(
-    date.getMinutes()
-  )}`
+  return `${date.getMonth() + 1}/${date.getDate()} ${pad(
+    date.getHours()
+  )}:${pad(date.getMinutes())}`
 }

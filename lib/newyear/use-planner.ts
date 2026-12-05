@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import { getBackend } from './backend'
-import { REACTIONS } from './config'
+import { DAYS, REACTIONS } from './config'
 import { getClientId, getSavedName, newId } from './identity'
 import type {
   Backend,
@@ -35,7 +35,7 @@ export interface Notice {
 
 /** 刪除之後「復原」按鈕留多久（毫秒）；過了還是可以到「最近刪除」找回來 */
 const UNDO_MS = 10000
-const NOTICE_MS = 5000
+const NOTICE_MS = 9000
 
 /** 一張卡片的某個表情：幾個人按、我有沒有按 */
 export interface ReactionSummary {
@@ -211,12 +211,20 @@ export function usePlanner() {
    * 存不進去就整個不刪，免得刪了找不回來
    */
   const moveToTrash = React.useCallback(
-    (entry: TrashEntry, deleteEvent: RemoteEvent, remove: (b: Backend) => Promise<void>, text: string) => {
+    (
+      entry: TrashEntry,
+      deleteEvent: RemoteEvent,
+      remove: (b: Backend) => Promise<void>,
+      text: string
+    ) => {
       const backend = backendRef.current
       if (!backend) return
       setError(null)
       setData(current =>
-        applyEvent(applyEvent(current, { type: 'trash-upsert', entry }), deleteEvent)
+        applyEvent(
+          applyEvent(current, { type: 'trash-upsert', entry }),
+          deleteEvent
+        )
       )
       showNotice(text, entry)
       backend
@@ -346,7 +354,10 @@ export function usePlanner() {
           const homeless = item.slotId !== null && !slotIds.has(item.slotId)
           const restored: Item = homeless ? { ...item, slotId: null } : item
           setData(current => {
-            let next = applyEvent(current, { type: 'item-upsert', item: restored })
+            let next = applyEvent(current, {
+              type: 'item-upsert',
+              item: restored
+            })
             for (const comment of comments)
               next = applyEvent(next, { type: 'comment-upsert', comment })
             for (const reaction of reactions)
@@ -357,16 +368,27 @@ export function usePlanner() {
           await backend.restoreComments(comments)
           await backend.restoreReactions(reactions)
           await backend.removeTrash(entry.id)
+          const home = item.slotId
+            ? data.slots.find(s => s.id === item.slotId)
+            : null
+          const homeInTrash = data.trash.find(
+            t => t.kind === 'slot' && t.payload.slot.id === item.slotId
+          )
           showNotice(
-            homeless
+            home
+              ? `「${item.title}」回到 ${DAYS[home.day].short}・${home.name}`
+              : homeless && homeInTrash
+              ? `「${item.title}」先放進口袋；原本的「${homeInTrash.label}」也在最近刪除裡，可以先復原它，再把卡片排回去`
+              : homeless
               ? `「${item.title}」回來了；原本的時段已經不在，先放進口袋`
-              : `「${item.title}」回來了`
+              : `「${item.title}」回到口袋`
           )
         } else {
           const { slot, itemIds } = entry.payload
           const wanted = new Set(itemIds)
           const inPocket = data.items.filter(
-            i => wanted.has(i.id) && (i.slotId === null || !slotIds.has(i.slotId))
+            i =>
+              wanted.has(i.id) && (i.slotId === null || !slotIds.has(i.slotId))
           )
           const movedAway = data.items.filter(
             i => wanted.has(i.id) && i.slotId !== null && slotIds.has(i.slotId)
@@ -381,9 +403,10 @@ export function usePlanner() {
           await backend.saveSlots([slot])
           for (const item of back) await backend.saveItem(item)
           await backend.removeTrash(entry.id)
-          const parts = [`「${slot.name}」回來了`]
+          const parts = [`「${slot.name}」回到 ${DAYS[slot.day].short}`]
           if (back.length > 0) parts.push(`${back.length} 樣東西放回原位`)
-          if (movedAway > 0) parts.push(`${movedAway} 樣已經排到別的時段，沒有動`)
+          if (movedAway > 0)
+            parts.push(`${movedAway} 樣已經排到別的時段，沒有動`)
           showNotice(parts.join('，'))
         }
       } catch {
@@ -393,7 +416,7 @@ export function usePlanner() {
         setRestoringIds(ids => ids.filter(id => id !== entry.id))
       }
     },
-    [data.items, data.slots, reload, restoringIds, showNotice]
+    [data.items, data.slots, data.trash, reload, restoringIds, showNotice]
   )
 
   /** 按一下加上表情，再按一下收回 */

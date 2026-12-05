@@ -10,17 +10,19 @@ export const TRIP = {
 
 export const DAYS: Record<
   DayId,
-  { anchor: string; nav: string; date: string; heading: string }
+  { anchor: string; nav: string; short: string; date: string; heading: string }
 > = {
   1: {
     anchor: 'day1',
     nav: '第一天 12/31',
+    short: '第一天',
     date: '12/31（四）跨到 1/1',
     heading: '第一天・新坡好宅'
   },
   2: {
     anchor: 'day2',
     nav: '宜蘭三星 1/1',
+    short: '宜蘭三星',
     date: '1/1（五）住到 1/2（六）',
     heading: '宜蘭三星・張宅'
   }

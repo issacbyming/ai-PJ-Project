@@ -178,8 +178,12 @@ export function ExpenseForm({
             aria-invalid={!!problems.amount}
             aria-describedby={problems.amount ? ids.amountHint : undefined}
             onChange={event => {
-              // 只收數字：貼上「1,250」或「1250 元」也只留數字
-              const digits = event.target.value.replace(/\D/g, '').replace(/^0+/, '')
+              // 只收整數：全形數字轉半形；小數點後面的不要；貼上「1,250」或「1250 元」也只留數字
+              const halfWidth = event.target.value.replace(/[０-９]/g, c =>
+                String.fromCharCode(c.charCodeAt(0) - 0xfee0)
+              )
+              const whole = halfWidth.split(/[.．]/)[0]
+              const digits = whole.replace(/\D/g, '').replace(/^0+/, '')
               setAmount(digits.slice(0, 7))
               if (digits) clear('amount')
             }}
@@ -262,8 +266,8 @@ export function ExpenseForm({
         {amountOk && selectedSplit.length > 0 && (
           <p aria-live="polite" className="text-sm leading-[22px] text-[#4A6353]">
             {selectedSplit.length === 1
-              ? `${selectedSplit[0].name}一個人出 ${formatNT(amountNumber)}`
-              : `${selectedSplit.length} 人分，每人約 ${formatNT(
+              ? `全部由「${selectedSplit[0].name}」負擔 ${formatNT(amountNumber)}`
+              : `分成 ${selectedSplit.length} 份，每份約 ${formatNT(
                   perPerson(amountNumber, selectedSplit.length)
                 )}`}
           </p>

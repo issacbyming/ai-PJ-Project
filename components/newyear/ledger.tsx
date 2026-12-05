@@ -313,7 +313,7 @@ function ExpenseList({
               <ExpenseForm
                 people={ledger.people}
                 initial={expense}
-                submitLabel="改好了"
+                submitLabel="儲存"
                 onSubmit={draft => {
                   ledger.updateExpense(expense, draft)
                   setOpen({ type: 'detail', id: expense.id })
@@ -373,11 +373,11 @@ function ExpenseList({
   )
 }
 
-/** 「妹妹付・分給 4 人」；全部人都分時寫「大家一起分」 */
+/** 「妹妹付・分成 4 份」；全部人都分時寫「大家一起分」 */
 function summary(expense: Expense, people: Person[], nameOf: (id: string) => string) {
   const split = new Set(expense.splitIds)
   const everyone = people.length > 0 && people.every(person => split.has(person.id))
-  return `${nameOf(expense.payerId)}付・${everyone ? '大家一起分' : `分給 ${split.size} 人`}`
+  return `${nameOf(expense.payerId)}付・${everyone ? '大家一起分' : `分成 ${split.size} 份`}`
 }
 
 function ExpenseDetail({
@@ -432,7 +432,7 @@ function ExpenseDetail({
         </div>
         <div>
           <dt className="text-[13px] leading-5 text-[#5D7566]">
-            要分的人（{count} 人，每人約 {formatNT(expense.amount / Math.max(count, 1))}）
+            要分的（{count} 份，每份約 {formatNT(expense.amount / Math.max(count, 1))}）
           </dt>
           <dd className="break-words">
             {expense.splitIds.map(id => nameOf(id)).join('、')}

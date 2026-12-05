@@ -21,7 +21,7 @@ export function NoticeBar({ text, onUndo, busy, onDismiss }: NoticeBarProps) {
   return (
     <div
       role="status"
-      className="fixed inset-x-0 top-3 z-50 mx-auto flex w-[calc(100%-24px)] max-w-[536px] items-center gap-2 rounded-xl bg-[#12301F] py-1.5 pl-4 pr-1.5 text-[15px] leading-[22px] text-white shadow-[0_8px_24px_rgba(12,16,48,0.3)]"
+      className="fixed inset-x-0 top-3 z-50 mx-auto flex w-[calc(100%-24px)] max-w-[536px] items-center gap-2 rounded-xl border border-[rgba(255,255,255,0.4)] bg-[#12301F] py-1.5 pl-4 pr-1.5 text-[15px] leading-[22px] text-white shadow-[0_8px_24px_rgba(12,16,48,0.3)]"
     >
       <span className="min-w-0 flex-1 py-1.5">{text}</span>
       {onUndo && (

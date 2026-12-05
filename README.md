@@ -57,6 +57,8 @@ Your app template should now be running on [localhost:3000](http://localhost:300
 - 卡片上會顯示大家按的表情人數與留言數，一眼看出哪個提案最受歡迎。表情是每個瀏覽器各算一次（沒有登入，用瀏覽器記住的代號區分）。
 - 底部的「口袋」放還沒排時段的點子，一樣可以按表情、留言，按「編輯／排時段」再選要排到哪個時段。
 - 時段可以新增、改名、前後移動、刪除（刪除時裡面的東西會回到口袋）。
+- 刪掉的卡片與時段先進「最近刪除」（頁面最下面），任何人都能按「復原」；刪除當下上方也有 10 秒的「復原」提示。
+- 「帳務」分頁（`/newyear/ledger`）：加上一起分帳的人（可以是一個人或一家），記每一筆誰付的、誰要分，自動算出誰該給誰多少。
 
 網站根目錄 `/` 會直接轉到 `/newyear`（設定在 `next.config.js` 的 `redirects`）。
 
@@ -65,6 +67,6 @@ Your app template should now be running on [localhost:3000](http://localhost:300
 ### 資料存在哪
 
 設定 `NEXT_PUBLIC_SUPABASE_URL` 與 `NEXT_PUBLIC_SUPABASE_ANON_KEY` 後，資料存在 Supabase 並即時同步給所有人；
-資料表依序用 `supabase/migrations/` 裡的兩個檔建立：`20261126000000_newyear_planner.sql`（時段、項目）、`20261127000000_newyear_reactions_comments.sql`（表情、留言）。
-目前借用 Vercel 上的 Supabase「ai-service-live-feedback」（AI 時代服務思考課的現場回饋工具）的資料庫；那邊原有的表全部鎖住、公開金鑰讀不到，跨年網站只新增 `ny_` 開頭的四張表，不要動其他表。
+資料表依序用 `supabase/migrations/` 裡的檔建立：`20261126000000_newyear_planner.sql`（時段、項目）、`20261127000000_newyear_reactions_comments.sql`（表情、留言）、`20261205000000_newyear_trash.sql`（最近刪除）、`20261205010000_newyear_ledger.sql`（帳務）。
+目前借用 Vercel 上的 Supabase「ai-service-live-feedback」（AI 時代服務思考課的現場回饋工具）的資料庫；那邊原有的表全部鎖住、公開金鑰讀不到，跨年網站只新增 `ny_` 開頭的表，不要動其他表。
 兩個變數沒設定時，資料只存在各自瀏覽器的 localStorage（頁面上會顯示提醒）。

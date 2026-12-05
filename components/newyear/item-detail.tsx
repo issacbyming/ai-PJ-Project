@@ -15,7 +15,7 @@ const FIELD =
 const SHOW_LATEST = 3
 
 /** 刪掉留言後，「復原」按鈕留多久（毫秒） */
-const UNDO_MS = 5000
+const UNDO_MS = 10000
 
 interface ItemDetailProps {
   item: Item

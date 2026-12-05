@@ -20,7 +20,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
         一起分帳的人
       </h2>
       <p className="mb-3 mt-1 text-sm leading-[22px] text-[#4A6353]">
-        一個人，或一家人一起算都可以。點名字可以改名或刪除。
+        一個人，或一家人一起算都可以；每個名字算一份。點名字可以改名或刪除。
       </p>
 
       <div className="flex flex-wrap gap-2">

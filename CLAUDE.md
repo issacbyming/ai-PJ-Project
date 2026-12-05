@@ -4,18 +4,21 @@
 
 ## 這是什麼
 - 給親友一起排 12/31–1/2 跨年行程的手機網頁：時段裡放「吃的／玩的／節目」卡片，卡片可以按表情（👍 支持等五種）和留言；底部「口袋」放還沒排時段的點子。免登入，拿到網址的人都能改。
+- 兩個分頁：「行程」（/newyear）與「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。
+- 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
 - 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`；固定文案在 `lib/newyear/config.ts`。
 
 ## 資料庫
 - 借用 Vercel 上的 Supabase「ai-service-live-feedback」（Rax「AI 時代服務思考」課的現場回饋工具在用）。環境變數由 Vercel 的 Storage 連線自動帶入，不用手動設。
-- 跨年網站只用 `ny_slots`、`ny_items`、`ny_comments`、`ny_reactions` 四張表，由 `supabase/migrations/` 依檔名順序建立。
+- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務），由 `supabase/migrations/` 依檔名順序建立。
 - 那個資料庫原有的表（sessions、responses、speaker_state、analysis_runs、rate_hits）全部開 RLS、沒有任何開放規則，公開金鑰讀不到。**不要動它們、不要替它們加 policy。**
 - 免費方案約 7 天沒人用會暫停：到 Vercel → Storage → ai-service-live-feedback 按 Resume，資料不會不見。
 
 ## 怎麼部署
 - Vercel 專案有連 GitHub：推到 main（或合併 PR 進 main）就會自動重建正式網址；推別的分支只會建一份預覽，不影響正式網址。併進 main 前照否決清單先問 Rax。
 - 要手動部署時：在 main 的資料夾 `vercel link --yes --project xinpo-sanxing-2027 --scope issacbymings-projects`，再 `vercel deploy --prod --yes`。
+- **有新的 migration 時，先在正式資料庫執行 migration，再併進 main。** 反過來的話，新程式找不到新表（例如沒有 `ny_trash` 時，刪除會整個失敗）。執行前後都比對原有 5 張表的筆數。
 - 部署後 `curl` 正式網址確認回 200、有這次改的內容。
 - 改了 `NEXT_PUBLIC_` 開頭的環境變數要重新部署才生效。
 - 改動後跑：`pnpm type-check`、`pnpm lint`、`pnpm build`。
@@ -32,3 +35,4 @@
 - 兩支手機看到的內容不同步 → 測法：開兩個分頁，一邊新增卡片、按表情、留言，另一邊不重新整理也要出現；測完刪掉測試資料（2026-11-27 加入）。
 - 一張卡片的面板開著時點下一張，新面板的標題與表情跑到畫面上方看不到（電腦上先按過 Esc 也會）→ 測法：同一時段放 3 張各有 4 則留言的卡片，點第 1 張、按個表情、按 Esc、點第 2 張、再點第 3 張，第 3 張的表情列要在畫面內；手機寬度 375px 也測一次（2026-11-27 加入）。
 - 刪卡片不直覺（原本要點卡片→編輯→刪除）→ 測法：點開任一張卡片，面板最下面一排要有紅字「刪除這項」；按下會先跳確認視窗，按取消不刪；口袋裡的卡片也一樣（2026-11-27 加入）。
+- 刪錯時段或卡片救不回來（2026-12-05 妹妹誤刪宜蘭的「中午」）→ 測法：在本機刪一個裡面有卡片的時段，上方要出現「已刪除…」＋「復原」，按了時段與卡片都回到原位；再刪一次、把其中一張卡移到別的時段，從頁面最下面「最近刪除」復原，那張卡要留在新時段、提示要說明。刪一張有留言的卡片，從「最近刪除」復原後留言與表情都在（2026-12-05 加入）。
