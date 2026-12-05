@@ -3,7 +3,7 @@
 import * as React from 'react'
 import { getBackend } from './backend'
 import { REACTIONS } from './config'
-import { getClientId, newId } from './identity'
+import { getClientId, getSavedName, newId } from './identity'
 import type {
   Backend,
   Comment,
@@ -14,7 +14,8 @@ import type {
   Reaction,
   ReactionKey,
   RemoteEvent,
-  Slot
+  Slot,
+  TrashEntry
 } from './types'
 
 export interface ItemDraft {
@@ -23,6 +24,18 @@ export interface ItemDraft {
   who: string
   slotId: string | null
 }
+
+/** 畫面下方的一行提示：刪除之後帶「復原」按鈕，復原之後說結果 */
+export interface Notice {
+  key: number
+  text: string
+  /** 有這個就顯示「復原」按鈕 */
+  undo?: TrashEntry
+}
+
+/** 刪除之後「復原」按鈕留多久（毫秒）；過了還是可以到「最近刪除」找回來 */
+const UNDO_MS = 10000
+const NOTICE_MS = 5000
 
 /** 一張卡片的某個表情：幾個人按、我有沒有按 */
 export interface ReactionSummary {
@@ -81,6 +94,15 @@ function applyEvent(data: PlannerData, event: RemoteEvent): PlannerData {
         ...data,
         reactions: data.reactions.filter(r => !sameReaction(r, event.reaction))
       }
+    case 'trash-upsert':
+      return {
+        ...data,
+        trash: upsert(data.trash, event.entry).sort((a, b) =>
+          b.createdAt.localeCompare(a.createdAt)
+        )
+      }
+    case 'trash-delete':
+      return { ...data, trash: data.trash.filter(t => t.id !== event.id) }
     default:
       return data
   }
@@ -94,12 +116,33 @@ export function usePlanner() {
     slots: [],
     items: [],
     comments: [],
-    reactions: []
+    reactions: [],
+    trash: []
   })
   const [ready, setReady] = React.useState(false)
   const [mode, setMode] = React.useState<'cloud' | 'local'>('cloud')
   const [error, setError] = React.useState<string | null>(null)
   const [clientId, setClientId] = React.useState('')
+  const [notice, setNotice] = React.useState<Notice | null>(null)
+  const noticeTimer = React.useRef<number>()
+  // 同一筆「最近刪除」正在復原時，不要再按一次
+  const [restoringIds, setRestoringIds] = React.useState<string[]>([])
+
+  const showNotice = React.useCallback((text: string, undo?: TrashEntry) => {
+    window.clearTimeout(noticeTimer.current)
+    setNotice({ key: Date.now(), text, undo })
+    noticeTimer.current = window.setTimeout(
+      () => setNotice(null),
+      undo ? UNDO_MS : NOTICE_MS
+    )
+  }, [])
+
+  const dismissNotice = React.useCallback(() => {
+    window.clearTimeout(noticeTimer.current)
+    setNotice(null)
+  }, [])
+
+  React.useEffect(() => () => window.clearTimeout(noticeTimer.current), [])
 
   const reload = React.useCallback(async () => {
     const backend = backendRef.current
@@ -163,11 +206,55 @@ export function usePlanner() {
     [commit]
   )
 
+  /**
+   * 刪除前先把原本的樣子存進「最近刪除」，存成功才真的刪；
+   * 存不進去就整個不刪，免得刪了找不回來
+   */
+  const moveToTrash = React.useCallback(
+    (entry: TrashEntry, deleteEvent: RemoteEvent, remove: (b: Backend) => Promise<void>, text: string) => {
+      const backend = backendRef.current
+      if (!backend) return
+      setError(null)
+      setData(current =>
+        applyEvent(applyEvent(current, { type: 'trash-upsert', entry }), deleteEvent)
+      )
+      showNotice(text, entry)
+      backend
+        .addTrash(entry)
+        .then(() => remove(backend))
+        .catch(() => {
+          dismissNotice()
+          setError('剛剛沒有刪成功，東西都還在，請再試一次')
+          reload()
+        })
+    },
+    [dismissNotice, reload, showNotice]
+  )
+
   const removeItem = React.useCallback(
     (id: string) => {
-      commit({ type: 'item-delete', id }, b => b.removeItem(id))
+      const item = data.items.find(entry => entry.id === id)
+      if (!item) return
+      const entry: TrashEntry = {
+        id: newId(),
+        kind: 'item',
+        label: item.title,
+        who: getSavedName(),
+        createdAt: new Date().toISOString(),
+        payload: {
+          item,
+          comments: data.comments.filter(c => c.itemId === id),
+          reactions: data.reactions.filter(r => r.itemId === id)
+        }
+      }
+      moveToTrash(
+        entry,
+        { type: 'item-delete', id },
+        b => b.removeItem(id),
+        `已刪除「${item.title}」`
+      )
     },
-    [commit]
+    [data.comments, data.items, data.reactions, moveToTrash]
   )
 
   const addSlot = React.useCallback(
@@ -217,9 +304,96 @@ export function usePlanner() {
 
   const removeSlot = React.useCallback(
     (id: string) => {
-      commit({ type: 'slot-delete', id }, b => b.removeSlot(id))
+      const slot = data.slots.find(entry => entry.id === id)
+      if (!slot) return
+      const itemIds = data.items.filter(i => i.slotId === id).map(i => i.id)
+      const entry: TrashEntry = {
+        id: newId(),
+        kind: 'slot',
+        label: slot.name,
+        who: getSavedName(),
+        createdAt: new Date().toISOString(),
+        payload: { slot, itemIds }
+      }
+      moveToTrash(
+        entry,
+        { type: 'slot-delete', id },
+        b => b.removeSlot(id),
+        itemIds.length > 0
+          ? `已刪除「${slot.name}」，裡面的 ${itemIds.length} 樣東西先放進口袋`
+          : `已刪除「${slot.name}」`
+      )
     },
-    [commit]
+    [data.items, data.slots, moveToTrash]
+  )
+
+  /**
+   * 從「最近刪除」放回去。防呆：
+   * - 卡片原本的時段已經不在了，就放進口袋，不會不見
+   * - 時段復原時，只把「還在口袋裡」的卡片放回去；已經被別人排到別的時段的不動
+   * - 已經被別人復原過的，再按一次也不會變成兩份
+   */
+  const restoreTrash = React.useCallback(
+    async (entry: TrashEntry) => {
+      const backend = backendRef.current
+      if (!backend || restoringIds.includes(entry.id)) return
+      setRestoringIds(ids => [...ids, entry.id])
+      setError(null)
+      const slotIds = new Set(data.slots.map(slot => slot.id))
+      try {
+        if (entry.kind === 'item') {
+          const { item, comments, reactions } = entry.payload
+          const homeless = item.slotId !== null && !slotIds.has(item.slotId)
+          const restored: Item = homeless ? { ...item, slotId: null } : item
+          setData(current => {
+            let next = applyEvent(current, { type: 'item-upsert', item: restored })
+            for (const comment of comments)
+              next = applyEvent(next, { type: 'comment-upsert', comment })
+            for (const reaction of reactions)
+              next = applyEvent(next, { type: 'reaction-add', reaction })
+            return applyEvent(next, { type: 'trash-delete', id: entry.id })
+          })
+          await backend.saveItem(restored)
+          await backend.restoreComments(comments)
+          await backend.restoreReactions(reactions)
+          await backend.removeTrash(entry.id)
+          showNotice(
+            homeless
+              ? `「${item.title}」回來了；原本的時段已經不在，先放進口袋`
+              : `「${item.title}」回來了`
+          )
+        } else {
+          const { slot, itemIds } = entry.payload
+          const wanted = new Set(itemIds)
+          const inPocket = data.items.filter(
+            i => wanted.has(i.id) && (i.slotId === null || !slotIds.has(i.slotId))
+          )
+          const movedAway = data.items.filter(
+            i => wanted.has(i.id) && i.slotId !== null && slotIds.has(i.slotId)
+          ).length
+          const back = inPocket.map(i => ({ ...i, slotId: slot.id }))
+          setData(current => {
+            let next = applyEvent(current, { type: 'slot-upsert', slot })
+            for (const item of back)
+              next = applyEvent(next, { type: 'item-upsert', item })
+            return applyEvent(next, { type: 'trash-delete', id: entry.id })
+          })
+          await backend.saveSlots([slot])
+          for (const item of back) await backend.saveItem(item)
+          await backend.removeTrash(entry.id)
+          const parts = [`「${slot.name}」回來了`]
+          if (back.length > 0) parts.push(`${back.length} 樣東西放回原位`)
+          if (movedAway > 0) parts.push(`${movedAway} 樣已經排到別的時段，沒有動`)
+          showNotice(parts.join('，'))
+        }
+      } catch {
+        setError('沒有復原成功，請再按一次「復原」')
+        reload()
+      } finally {
+        setRestoringIds(ids => ids.filter(id => id !== entry.id))
+      }
+    },
+    [data.items, data.slots, reload, restoringIds, showNotice]
   )
 
   /** 按一下加上表情，再按一下收回 */
@@ -344,7 +518,12 @@ export function usePlanner() {
     commentsFor: (itemId: string) => commentsByItem.get(itemId) ?? [],
     addComment,
     removeComment,
-    restoreComment
+    restoreComment,
+    trash: data.trash,
+    restoreTrash,
+    restoringIds,
+    notice,
+    dismissNotice
   }
 }
 

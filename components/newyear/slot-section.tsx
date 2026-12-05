@@ -6,7 +6,12 @@ import { KINDS, LIMITS } from '@/lib/newyear/config'
 import { getSavedName } from '@/lib/newyear/identity'
 import type { DayId, Item, Slot } from '@/lib/newyear/types'
 import type { Planner } from '@/lib/newyear/use-planner'
-import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
+import {
+  CardMeta,
+  ItemDetail,
+  RECOVER_HINT,
+  confirmRemoveItem
+} from './item-detail'
 import { ItemForm, useRevealOnMount } from './item-form'
 import { FOCUS, KIND_TAG, TONE, type Tone } from './styles'
 
@@ -83,9 +88,9 @@ export function SlotSection({
                   type="button"
                   onClick={() => {
                     const message =
-                      items.length > 0
-                        ? `刪除「${slot.name}」？裡面的 ${items.length} 樣東西會回到口袋。`
-                        : `刪除「${slot.name}」這個時段？`
+                      (items.length > 0
+                        ? `刪除「${slot.name}」這個時段？裡面的 ${items.length} 樣東西會先放進口袋。`
+                        : `刪除「${slot.name}」這個時段？`) + RECOVER_HINT
                     if (window.confirm(message)) {
                       planner.removeSlot(slot.id)
                       setOpen(null)
