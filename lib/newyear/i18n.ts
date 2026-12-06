@@ -319,7 +319,7 @@ const fr: Dict = {
     1: {
       nav: 'Jour 1 · 31/12',
       short: 'Jour 1',
-      date: 'jeu. 31/12, jusqu’au passage au 1/1',
+      date: 'jeu. 31/12, réveillon jusqu’au 1/1',
       heading: 'Jour 1 · Xinpo (新坡好宅)'
     },
     2: {
@@ -331,8 +331,8 @@ const fr: Dict = {
   },
   kinds: {
     food: { label: 'Manger', short: 'M' },
-    play: { label: 'Activité', short: 'A' },
-    show: { label: 'Spectacle', short: 'S' }
+    play: { label: 'Jeux', short: 'J' },
+    show: { label: 'Animation', short: 'A' }
   },
   reactions: {
     like: 'Partant',
@@ -369,7 +369,7 @@ const fr: Dict = {
   undoing: 'Annulation…',
   dismissNotice: 'Fermer ce message',
 
-  planSubtitle: `${frRange} · Touche une idée pour réagir, commenter ou la modifier, sans compte`,
+  planSubtitle: `${frRange} · Touche une idée pour réagir, commenter ou la modifier, pas besoin de compte`,
   dayJump: 'Aller au jour',
   addSlot: 'Ajouter',
   addSlotButton: '+ Ajouter un créneau',
@@ -385,9 +385,9 @@ const fr: Dict = {
   confirmDeleteSlot: (name: string, count: number) =>
     `Supprimer le créneau ${q(name)}${NNB}?` +
     (count === 1
-      ? ' L’idée qu’il contient ira d’abord dans la poche.'
+      ? ' L’idée qu’il contient ira d’abord dans la réserve.'
       : count > 1
-      ? ` Les ${count} idées qu’il contient iront d’abord dans la poche.`
+      ? ` Les ${count} idées qu’il contient iront d’abord dans la réserve.`
       : ''),
   addTo: (name: string) => `Ajouter à ${q(name)}`,
   addInSlot: (name: string) => `+ Ajouter à ${q(name)}`,
@@ -435,13 +435,13 @@ const fr: Dict = {
   proposerPlaceholder: `Qui l’a proposé${NNB}? (facultatif)`,
   clearProposer: 'Effacer le nom',
   scheduleIn: 'Quand',
-  pocketOption: 'Poche (pas encore de créneau)',
+  pocketOption: 'Réserve (pas encore de créneau)',
 
-  pocket: 'Poche',
-  closePocket: 'Fermer la poche',
+  pocket: 'Réserve',
+  closePocket: 'Fermer la réserve',
   pocketHint: 'Idées sans créneau, pour les deux jours',
   pocketEmpty:
-    'La poche est vide. Mets-y tes idées, tu pourras ensuite les placer dans un créneau.',
+    'La réserve est vide. Mets-y tes idées, tu pourras ensuite les placer dans un créneau.',
   newIdea: 'Nouvelle idée',
   newIdeaPlaceholder: `Une idée${NNB}?`,
   toPocket: 'Ajouter',
@@ -457,12 +457,12 @@ const fr: Dict = {
   restoreAria: (label: string) => `Restaurer ${q(label)}`,
   deletedBy: (when: string, who: string) =>
     who ? `${when} · supprimé par ${who}` : `${when} · supprimé`,
-  deletedWhatPlan: 'Les cartes et créneaux supprimés',
-  kindCard: 'Carte',
+  deletedWhatPlan: 'Les idées et les créneaux supprimés',
+  kindCard: 'Idée',
   kindSlot: 'Créneau',
   nComments: (count: number) => n(count, 'commentaire', 'commentaires'),
   nReactions: (count: number) => n(count, 'réaction', 'réactions'),
-  wasInPocket: 'était dans la poche',
+  wasInPocket: 'était dans la réserve',
   wasIn: (day: string, slot: string) => `était dans ${day} · ${slot}`,
   homeGone: 'son créneau a été supprimé',
   together: (parts: string[]) => `avec ${parts.join(' et ')}`,
@@ -472,17 +472,17 @@ const fr: Dict = {
   noticeDeleted: (title: string) => `Tu as supprimé ${q(title)}`,
   noticeSlotDeleted: (name: string, count: number) =>
     count === 1
-      ? `Tu as supprimé ${q(name)}${NB}; son idée est dans la poche`
+      ? `Tu as supprimé ${q(name)}${NB}; son idée est dans la réserve`
       : count > 1
-      ? `Tu as supprimé ${q(name)}${NB}; ses ${count} idées sont dans la poche`
+      ? `Tu as supprimé ${q(name)}${NB}; ses ${count} idées sont dans la réserve`
       : `Tu as supprimé ${q(name)}`,
   noticeItemBack: (title: string, day: string, slot: string) =>
     `${q(title)} est de retour dans ${day} · ${slot}`,
   noticeItemSlotInTrash: (title: string, slot: string) =>
-    `${q(title)} est dans la poche pour l’instant${NB}; son créneau ${q(slot)} est aussi dans ${q('Récemment supprimés')}${NB}: restaure-le d’abord, puis replace la carte`,
+    `${q(title)} est dans la réserve pour l’instant${NB}; son créneau ${q(slot)} est aussi dans ${q('Récemment supprimés')}${NB}: restaure-le d’abord, puis replace l’idée`,
   noticeItemHomeless: (title: string) =>
-    `${q(title)} est de retour${NB}; son créneau n’existe plus, elle est dans la poche`,
-  noticeItemToPocket: (title: string) => `${q(title)} est de retour dans la poche`,
+    `${q(title)} est de retour${NB}; son créneau n’existe plus, elle est dans la réserve`,
+  noticeItemToPocket: (title: string) => `${q(title)} est de retour dans la réserve`,
   noticeSlotBack: (name: string, day: string, back: number, movedAway: number) => {
     const parts = [`${q(name)} est de retour dans ${day}`]
     if (back > 0)
@@ -528,7 +528,7 @@ const fr: Dict = {
       split.everyone
         ? 'partagé entre tous'
         : split.only
-        ? `tout pour ${split.only}`
+        ? `entièrement à la charge de ${split.only}`
         : `partagé entre ${split.count} personnes`
     }`,
   expenseAria: (title: string) => `${title}${NB}: détail`,
@@ -544,7 +544,7 @@ const fr: Dict = {
   deletedExpenseDetail: (amount: string, payer: string) => `${amount} · payé par ${payer}`,
   noticeExpenseBack: (title: string, names: string[]) =>
     names.length > 0
-      ? `${q(title)} est de retour, ${names.join(', ')} aussi dans la liste`
+      ? `${q(title)} est de retour${NB}; ${names.join(', ')} ${names.length > 1 ? 'sont' : 'est'} de nouveau dans la liste`
       : `${q(title)} est de retour`,
   errDeletePerson: `Suppression impossible${NB}: quelqu’un vient peut-être d’ajouter une dépense pour cette personne. Vérifie.`,
   errDeleteExpense: 'La suppression n’a pas marché, les comptes sont intacts. Réessaie.',
@@ -562,7 +562,7 @@ const fr: Dict = {
   whoSplits: 'Qui partage',
   selectNone: 'Tout décocher',
   selectAll: 'Tout cocher',
-  allOnOne: (name: string, amount: string) => `${amount} entièrement pour ${name}`,
+  allOnOne: (name: string, amount: string) => `${amount} entièrement à la charge de ${name}`,
   splitEach: (count: number, each: string) =>
     `${count} personnes, environ ${each} chacune`,
 
