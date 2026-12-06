@@ -4,7 +4,7 @@
 
 ## 這是什麼
 - 給親友一起排 12/31–1/2 跨年行程的手機網頁：時段裡放「吃的／玩的／節目」卡片，卡片可以按表情（👍 支持等五種）和留言；底部「口袋」放還沒排時段的點子。免登入，拿到網址的人都能改。
-- 兩個分頁：「行程」（/newyear）與「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。
+- 兩個分頁：「行程」（/newyear）與「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
 - 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
 - 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`；固定文案在 `lib/newyear/config.ts`。

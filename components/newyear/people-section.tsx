@@ -20,7 +20,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
         一起分帳的人
       </h2>
       <p className="mb-3 mt-1 text-sm leading-[22px] text-[#4A6353]">
-        一個人，或一家人一起算都可以；每個名字算一份。點名字可以改名或刪除。
+        按人頭分：一個人寫一個名字，一家四口就寫四個名字。點名字可以改名或刪除。
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -196,7 +196,7 @@ function NameForm({
         autoFocus
         autoComplete="off"
         maxLength={NAME_MAX}
-        placeholder="名字，也可以寫一家，例如：成/寧"
+        placeholder="一個人一個名字，例如：妹妹"
         value={name}
         aria-invalid={!!problem}
         aria-describedby={problem ? hintId : undefined}

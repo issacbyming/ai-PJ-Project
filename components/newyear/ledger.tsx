@@ -373,13 +373,13 @@ function ExpenseList({
   )
 }
 
-/** 「妹妹付・分成 4 份」；全部人都分時寫「大家一起分」；只有一份時寫「全部算爸媽的」 */
+/** 「妹妹付・4 個人分」；全部人都分時寫「大家一起分」；只有一個人時寫「全部算爸爸的」 */
 function summary(expense: Expense, people: Person[], nameOf: (id: string) => string) {
   const split = new Set(expense.splitIds)
   const everyone = people.length > 0 && people.every(person => split.has(person.id))
   const only = split.size === 1 ? nameOf(Array.from(split)[0]) : null
   return `${nameOf(expense.payerId)}付・${
-    everyone ? '大家一起分' : only ? `全部算${only}的` : `分成 ${split.size} 份`
+    everyone ? '大家一起分' : only ? `全部算${only}的` : `${split.size} 個人分`
   }`
 }
 
@@ -435,7 +435,7 @@ function ExpenseDetail({
         </div>
         <div>
           <dt className="text-[13px] leading-5 text-[#5D7566]">
-            要分的（{count} 份，每份約 {formatNT(expense.amount / Math.max(count, 1))}）
+            要分的（{count} 人，每人約 {formatNT(expense.amount / Math.max(count, 1))}）
           </dt>
           <dd className="break-words">
             {expense.splitIds.map(id => nameOf(id)).join('、')}

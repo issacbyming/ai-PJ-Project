@@ -275,7 +275,7 @@ export function ExpenseForm({
           <p aria-live="polite" className="text-sm leading-[22px] text-[#4A6353]">
             {selectedSplit.length === 1
               ? `全部由「${selectedSplit[0].name}」負擔 ${formatNT(amountNumber)}`
-              : `分成 ${selectedSplit.length} 份，每份約 ${formatNT(
+              : `${selectedSplit.length} 個人分，每人約 ${formatNT(
                   perPerson(amountNumber, selectedSplit.length)
                 )}`}
           </p>
