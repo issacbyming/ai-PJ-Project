@@ -1,7 +1,11 @@
 import '@/app/globals.css'
 import type { Metadata } from 'next'
 import { Unbounded } from 'next/font/google'
-import { TRIP } from '@/lib/newyear/config'
+import { LangProvider } from '@/components/newyear/lang'
+import { DICTS } from '@/lib/newyear/i18n'
+
+// 伺服器上一律先用中文；法文由瀏覽器接手後換（見 components/newyear/lang.tsx）
+const zh = DICTS.zh
 
 const fontDisplay = Unbounded({
   subsets: ['latin'],
@@ -10,8 +14,8 @@ const fontDisplay = Unbounded({
 })
 
 export const metadata: Metadata = {
-  title: `${TRIP.title}｜跨年行程`,
-  description: `${TRIP.range} 跨年兩天，大家一起排要吃什麼、玩什麼。`,
+  title: zh.docTitlePlan,
+  description: `${zh.tripRange} 跨年兩天，大家一起排要吃什麼、玩什麼。`,
   themeColor: '#0C1030',
   viewport: { width: 'device-width', initialScale: 1, viewportFit: 'cover' },
   // 只給拿到連結的朋友用，不讓搜尋引擎收錄
@@ -37,7 +41,7 @@ export default function NewYearLayout({
             "'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', system-ui, sans-serif"
         }}
       >
-        {children}
+        <LangProvider>{children}</LangProvider>
       </body>
     </html>
   )

@@ -1,8 +1,9 @@
 'use client'
 
 import * as React from 'react'
+import { useLang } from '@/components/newyear/lang'
 import { getBackend } from './backend'
-import { DAYS, REACTIONS } from './config'
+import { REACTIONS } from './config'
 import { getClientId, getSavedName, newId } from './identity'
 import type {
   Backend,
@@ -37,11 +38,10 @@ export interface Notice {
 const UNDO_MS = 10000
 const NOTICE_MS = 9000
 
-/** 一張卡片的某個表情：幾個人按、我有沒有按 */
+/** 一張卡片的某個表情：幾個人按、我有沒有按（說明的字在 i18n.ts 的 reactions） */
 export interface ReactionSummary {
   key: ReactionKey
   emoji: string
-  label: string
   count: number
   mine: boolean
 }
@@ -111,6 +111,10 @@ function applyEvent(data: PlannerData, event: RemoteEvent): PlannerData {
 const bySort = (a: { sort: number }, b: { sort: number }) => a.sort - b.sort
 
 export function usePlanner() {
+  // 提示與錯誤訊息用當下的語言；放在 ref 裡，換語言時不用重做這些函式
+  const { t } = useLang()
+  const words = React.useRef(t)
+  words.current = t
   const backendRef = React.useRef<Backend | null>(null)
   const [data, setData] = React.useState<PlannerData>({
     slots: [],
@@ -151,7 +155,7 @@ export function usePlanner() {
       setData(await backend.load())
       setReady(true)
     } catch {
-      setError('讀不到資料，請檢查網路後重新整理')
+      setError(words.current.errLoad)
     }
   }, [])
 
@@ -184,7 +188,7 @@ export function usePlanner() {
       setError(null)
       setData(current => applyEvent(current, event))
       save(backend).catch(() => {
-        setError('剛剛那筆沒存成功，請再試一次')
+        setError(words.current.errSave)
         reload()
       })
     },
@@ -232,7 +236,7 @@ export function usePlanner() {
         .then(() => remove(backend))
         .catch(() => {
           dismissNotice()
-          setError('剛剛沒有刪成功，東西都還在，請再試一次')
+          setError(words.current.errDelete)
           reload()
         })
     },
@@ -259,7 +263,7 @@ export function usePlanner() {
         entry,
         { type: 'item-delete', id },
         b => b.removeItem(id),
-        `已刪除「${item.title}」`
+        words.current.noticeDeleted(item.title)
       )
     },
     [data.comments, data.items, data.reactions, moveToTrash]
@@ -303,7 +307,7 @@ export function usePlanner() {
         })
       )
       backendRef.current?.saveSlots([a, b]).catch(() => {
-        setError('剛剛那筆沒存成功，請再試一次')
+        setError(words.current.errSave)
         reload()
       })
     },
@@ -327,9 +331,7 @@ export function usePlanner() {
         entry,
         { type: 'slot-delete', id },
         b => b.removeSlot(id),
-        itemIds.length > 0
-          ? `已刪除「${slot.name}」，裡面的 ${itemIds.length} 樣東西先放進口袋`
-          : `已刪除「${slot.name}」`
+        words.current.noticeSlotDeleted(slot.name, itemIds.length)
       )
     },
     [data.items, data.slots, moveToTrash]
@@ -374,14 +376,15 @@ export function usePlanner() {
           const homeInTrash = data.trash.find(
             t => t.kind === 'slot' && t.payload.slot.id === item.slotId
           )
+          const tx = words.current
           showNotice(
             home
-              ? `「${item.title}」回到 ${DAYS[home.day].short}・${home.name}`
+              ? tx.noticeItemBack(item.title, tx.days[home.day].short, home.name)
               : homeless && homeInTrash
-              ? `「${item.title}」先放進口袋；原本的「${homeInTrash.label}」也在最近刪除裡，可以先復原它，再把卡片排回去`
+              ? tx.noticeItemSlotInTrash(item.title, homeInTrash.label)
               : homeless
-              ? `「${item.title}」回來了；原本的時段已經不在，先放進口袋`
-              : `「${item.title}」回到口袋`
+              ? tx.noticeItemHomeless(item.title)
+              : tx.noticeItemToPocket(item.title)
           )
         } else {
           const { slot, itemIds } = entry.payload
@@ -403,14 +406,13 @@ export function usePlanner() {
           await backend.saveSlots([slot])
           for (const item of back) await backend.saveItem(item)
           await backend.removeTrash(entry.id)
-          const parts = [`「${slot.name}」回到 ${DAYS[slot.day].short}`]
-          if (back.length > 0) parts.push(`${back.length} 樣東西放回原位`)
-          if (movedAway > 0)
-            parts.push(`${movedAway} 樣已經排到別的時段，沒有動`)
-          showNotice(parts.join('，'))
+          const tx = words.current
+          showNotice(
+            tx.noticeSlotBack(slot.name, tx.days[slot.day].short, back.length, movedAway)
+          )
         }
       } catch {
-        setError('沒有復原成功，請再按一次「復原」')
+        setError(words.current.errRestore)
         reload()
       } finally {
         setRestoringIds(ids => ids.filter(id => id !== entry.id))

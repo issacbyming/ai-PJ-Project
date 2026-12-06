@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { Ledger } from '@/components/newyear/ledger'
-import { TRIP } from '@/lib/newyear/config'
+import { DICTS } from '@/lib/newyear/i18n'
 
 export const metadata: Metadata = {
-  title: `帳務｜${TRIP.title}`
+  title: DICTS.zh.docTitleLedger
 }
 
 export default function NewYearLedgerPage() {

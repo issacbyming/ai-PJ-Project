@@ -1,4 +1,7 @@
+'use client'
+
 import { TRIP } from '@/lib/newyear/config'
+import { useLang } from './lang'
 
 interface BurstProps {
   size: number
@@ -37,9 +40,10 @@ function Burst({ size, rays, color, className }: BurstProps) {
 
 /** 兩天中間的分隔：00:00 的煙火，底下的山接到宜蘭的白天 */
 export function Fireworks() {
+  const { t } = useLang()
   return (
     <section
-      aria-label={`跨年倒數，${TRIP.newYear} 新年快樂`}
+      aria-label={t.newYearAria(TRIP.newYear)}
       className="relative flex h-80 flex-col items-center overflow-hidden bg-[#0C1030] pt-24 text-[#F4F2FF]"
     >
       <Burst
@@ -84,7 +88,7 @@ export function Fireworks() {
         00:00
       </p>
       <p className="relative mt-1.5 text-lg font-bold tracking-[0.12em]">
-        新年快樂・{TRIP.newYear}
+        {t.newYear(TRIP.newYear)}
       </p>
     </section>
   )

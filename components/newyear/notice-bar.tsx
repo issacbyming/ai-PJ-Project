@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useLang } from './lang'
 import { FOCUS } from './styles'
 
 interface NoticeBarProps {
@@ -18,6 +19,7 @@ interface NoticeBarProps {
  * 放在上方而不是下方，免得蓋住底部的口袋。行程頁、帳務頁共用。
  */
 export function NoticeBar({ text, onUndo, busy, onDismiss }: NoticeBarProps) {
+  const { t } = useLang()
   return (
     <div
       role="status"
@@ -34,12 +36,12 @@ export function NoticeBar({ text, onUndo, busy, onDismiss }: NoticeBarProps) {
             FOCUS
           )}
         >
-          {busy ? '復原中…' : '復原'}
+          {busy ? t.undoing : t.undo}
         </button>
       )}
       <button
         type="button"
-        aria-label="關掉這個提示"
+        aria-label={t.dismissNotice}
         onClick={onDismiss}
         className={cn(
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-xl leading-none text-[#C9D6CC]',

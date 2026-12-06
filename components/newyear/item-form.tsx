@@ -2,9 +2,10 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { DAYS, KIND_ORDER, KINDS, LIMITS } from '@/lib/newyear/config'
+import { KIND_ORDER, LIMITS } from '@/lib/newyear/config'
 import type { DayId, Slot } from '@/lib/newyear/types'
 import type { ItemDraft } from '@/lib/newyear/use-planner'
+import { useLang } from './lang'
 import { FOCUS } from './styles'
 
 const POCKET_VALUE = '__pocket__'
@@ -32,6 +33,7 @@ export function ItemForm({
   onCancel,
   onDelete
 }: ItemFormProps) {
+  const { t } = useLang()
   const [draft, setDraft] = React.useState<ItemDraft>(initial)
   const titleId = React.useId()
   const whoId = React.useId()
@@ -57,7 +59,7 @@ export function ItemForm({
       className="flex scroll-mb-24 scroll-mt-4 flex-col gap-2.5 rounded-[14px] border-2 border-[#1F7A4D] bg-white p-3.5 text-[#12301F]"
     >
       <label htmlFor={titleId} className="sr-only">
-        想吃什麼、玩什麼、做什麼
+        {t.titleLabel}
       </label>
       <input
         id={titleId}
@@ -65,13 +67,13 @@ export function ItemForm({
         autoFocus
         autoComplete="off"
         maxLength={LIMITS.title}
-        placeholder="吃什麼、玩什麼、做什麼？"
+        placeholder={t.titlePlaceholder}
         value={draft.title}
         onChange={event => setDraft({ ...draft, title: event.target.value })}
         className={cn(FIELD, FOCUS)}
       />
 
-      <div role="group" aria-label="類型" className="flex gap-1.5">
+      <div role="group" aria-label={t.kindGroup} className="flex gap-1.5">
         {KIND_ORDER.map(kind => {
           const selected = draft.kind === kind
           return (
@@ -88,7 +90,7 @@ export function ItemForm({
                 FOCUS
               )}
             >
-              {KINDS[kind].label}
+              {t.kinds[kind].label}
             </button>
           )
         })}
@@ -96,7 +98,7 @@ export function ItemForm({
 
       <div className="flex items-center gap-2">
         <label htmlFor={whoId} className="shrink-0 text-sm text-[#4A6353]">
-          提議者
+          {t.proposer}
         </label>
         <div className="relative min-w-0 flex-1">
           <input
@@ -105,7 +107,7 @@ export function ItemForm({
             type="text"
             autoComplete="nickname"
             maxLength={LIMITS.who}
-            placeholder="誰的點子？（可以空著）"
+            placeholder={t.proposerPlaceholder}
             value={draft.who}
             onChange={event => setDraft({ ...draft, who: event.target.value })}
             className={cn(FIELD, draft.who && 'pr-11', FOCUS)}
@@ -114,7 +116,7 @@ export function ItemForm({
           {draft.who && (
             <button
               type="button"
-              aria-label="清掉提議者"
+              aria-label={t.clearProposer}
               onClick={() => {
                 setDraft({ ...draft, who: '' })
                 whoRef.current?.focus()
@@ -133,7 +135,7 @@ export function ItemForm({
       {showSlot && (
         <div className="flex items-center gap-2">
           <label htmlFor={slotId} className="shrink-0 text-sm text-[#4A6353]">
-            排在
+            {t.scheduleIn}
           </label>
           <select
             id={slotId}
@@ -149,9 +151,9 @@ export function ItemForm({
             }
             className={cn(FIELD, FOCUS)}
           >
-            <option value={POCKET_VALUE}>口袋（先不排時段）</option>
+            <option value={POCKET_VALUE}>{t.pocketOption}</option>
             {([1, 2] as DayId[]).map(day => (
-              <optgroup key={day} label={DAYS[day].heading}>
+              <optgroup key={day} label={t.days[day].heading}>
                 {slotsByDay[day].map(slot => (
                   <option key={slot.id} value={slot.id}>
                     {slot.name}
@@ -163,39 +165,42 @@ export function ItemForm({
         </div>
       )}
 
-      <div className="mt-0.5 flex items-center gap-2">
+      <div className="mt-0.5 flex flex-wrap items-center gap-2">
         {onDelete && (
           <button
             type="button"
             onClick={onDelete}
             className={cn(
-              '-ml-1 h-11 rounded-[10px] px-2 text-[15px] text-[#A32018]',
+              '-ml-1 h-11 whitespace-nowrap rounded-[10px] px-2 text-[15px] text-[#A32018]',
               FOCUS
             )}
           >
-            刪除這項
+            {t.deleteItem}
           </button>
         )}
-        <button
-          type="button"
-          onClick={onCancel}
-          className={cn(
-            'ml-auto h-11 rounded-[10px] px-4 text-[15px] text-[#4A6353]',
-            FOCUS
-          )}
-        >
-          取消
-        </button>
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className={cn(
-            'h-11 rounded-[10px] bg-[#1F7A4D] px-5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
-            FOCUS
-          )}
-        >
-          {submitLabel}
-        </button>
+        {/* 取消與送出靠右成一組；太窄（例如法文）時整組換到下一行 */}
+        <div className="ml-auto flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn(
+              'h-11 whitespace-nowrap rounded-[10px] px-4 text-[15px] text-[#4A6353]',
+              FOCUS
+            )}
+          >
+            {t.cancel}
+          </button>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className={cn(
+              'h-11 rounded-[10px] bg-[#1F7A4D] px-5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
+              FOCUS
+            )}
+          >
+            {submitLabel}
+          </button>
+        </div>
       </div>
     </form>
   )

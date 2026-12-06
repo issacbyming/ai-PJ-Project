@@ -2,10 +2,12 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { KINDS, LIMITS, REACTIONS } from '@/lib/newyear/config'
+import { LIMITS, REACTIONS } from '@/lib/newyear/config'
 import { getSavedName, saveName } from '@/lib/newyear/identity'
 import type { Comment, Item } from '@/lib/newyear/types'
 import type { Planner, ReactionSummary } from '@/lib/newyear/use-planner'
+import type { Dict } from '@/lib/newyear/i18n'
+import { useLang } from './lang'
 import { FOCUS, KIND_TAG } from './styles'
 
 const FIELD =
@@ -27,25 +29,15 @@ interface ItemDetailProps {
   onDelete: () => void
 }
 
-/** 確認視窗的最後一句：刪錯了去哪裡找回來 */
-export const RECOVER_HINT = '\n\n刪錯了可以到頁面最下面的「最近刪除」按「復原」。'
-
 /** 刪掉一項之前先問一次；上面的留言和表情會一起刪掉，也一起說 */
-export function confirmRemoveItem(item: Item, planner: Planner): boolean {
+export function confirmRemoveItem(item: Item, planner: Planner, t: Dict): boolean {
   const comments = planner.commentsFor(item.id).length
   const reactions = planner
     .reactionsFor(item.id)
     .reduce((sum, reaction) => sum + reaction.count, 0)
-  const extra = [
-    comments > 0 ? `${comments} 則留言` : '',
-    reactions > 0 ? `${reactions} 個表情` : ''
-  ]
-    .filter(Boolean)
-    .join('和 ')
+  // 確認視窗的最後一句（recoverHint）說刪錯了去哪裡找回來
   return window.confirm(
-    (extra
-      ? `刪除「${item.title}」？這一項的 ${extra}也會一起刪掉。`
-      : `刪除「${item.title}」？`) + RECOVER_HINT
+    t.confirmDeleteItem(item.title, comments, reactions) + t.recoverHint
   )
 }
 
@@ -53,11 +45,12 @@ export function confirmRemoveItem(item: Item, planner: Planner): boolean {
 export function ItemDetail({
   item,
   planner,
-  editLabel = '編輯',
+  editLabel,
   onEdit,
   onClose,
   onDelete
 }: ItemDetailProps) {
+  const { t } = useLang()
   const reactions = planner.reactionsFor(item.id)
   const comments = planner.commentsFor(item.id)
   const [name, setName] = React.useState('')
@@ -159,7 +152,7 @@ export function ItemDetail({
     <div
       ref={ref}
       tabIndex={-1}
-      aria-label={`${item.title}：表情與留言`}
+      aria-label={t.detailAria(item.title)}
       onKeyDown={event => {
         if (event.key === 'Escape') {
           // 口袋裡按 Esc 只收這個面板，不收整個口袋；留言打到一半不收，免得字不見
@@ -172,11 +165,11 @@ export function ItemDetail({
       <div className="flex items-start gap-2.5">
         <span
           className={cn(
-            'mt-0.5 flex h-[26px] w-10 shrink-0 items-center justify-center rounded-md text-xs font-bold',
+            'mt-0.5 flex h-[26px] min-w-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 text-xs font-bold',
             KIND_TAG[item.kind]
           )}
         >
-          {KINDS[item.kind].label}
+          {t.kinds[item.kind].label}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="break-words text-base font-bold leading-6">
@@ -189,7 +182,7 @@ export function ItemDetail({
       </div>
 
       <div className="flex flex-col gap-1.5">
-        <div role="group" aria-label="按表情" className="flex flex-wrap gap-1">
+        <div role="group" aria-label={t.reactGroup} className="flex flex-wrap gap-1">
           {reactions.map(reaction => (
             <ReactionButton
               key={reaction.key}
@@ -206,7 +199,7 @@ export function ItemDetail({
           {REACTIONS.map(entry => (
             <span key={entry.key} className="whitespace-nowrap">
               {entry.emoji}
-              {entry.label}
+              {t.reactions[entry.key]}
             </span>
           ))}
         </p>
@@ -214,7 +207,7 @@ export function ItemDetail({
 
       <div className="flex flex-col gap-2 border-t border-[#D5E0D3] pt-3">
         <h4 className="text-sm font-bold">
-          留言{comments.length > 0 && `（${comments.length}）`}
+          {t.commentsHeading(comments.length)}
         </h4>
 
         {hiddenCount > 0 && (
@@ -226,7 +219,7 @@ export function ItemDetail({
               FOCUS
             )}
           >
-            看全部 {listed.length} 則留言
+            {t.showAllComments(listed.length)}
           </button>
         )}
 
@@ -238,7 +231,7 @@ export function ItemDetail({
                   key={comment.id}
                   className="flex min-h-[44px] items-center gap-2 rounded-[10px] border border-dashed border-[#8FAE98] px-3 text-sm text-[#4A6353]"
                 >
-                  <span className="flex-1">已刪除你的留言</span>
+                  <span className="flex-1">{t.commentDeleted}</span>
                   <button
                     type="button"
                     onClick={restore}
@@ -247,7 +240,7 @@ export function ItemDetail({
                       FOCUS
                     )}
                   >
-                    復原
+                    {t.undo}
                   </button>
                 </li>
               ) : (
@@ -260,19 +253,19 @@ export function ItemDetail({
                       {comment.who}
                     </span>
                     <span className="shrink-0 text-xs text-[#5D7566]">
-                      {formatTime(comment.createdAt)}
+                      {t.time(comment.createdAt)}
                     </span>
                     {comment.clientId === planner.clientId && (
                       <button
                         type="button"
                         onClick={() => remove(comment)}
-                        aria-label={`刪除我的留言：${comment.body}`}
+                        aria-label={t.deleteMyComment(comment.body)}
                         className={cn(
                           '-my-2.5 -mr-2 ml-auto h-11 min-w-[44px] shrink-0 rounded-lg px-2 text-sm text-[#A32018]',
                           FOCUS
                         )}
                       >
-                        刪除
+                        {t.remove}
                       </button>
                     )}
                   </div>
@@ -285,13 +278,13 @@ export function ItemDetail({
           </ul>
         ) : (
           <p className="text-sm text-[#4A6353]">
-            還沒有人留言，說說你的想法吧。
+            {t.noComments}
           </p>
         )}
 
         <form onSubmit={send} className="flex flex-col gap-2">
           <label htmlFor={nameId} className="sr-only">
-            你的名字
+            {t.yourName}
           </label>
           <input
             ref={nameRef}
@@ -299,7 +292,7 @@ export function ItemDetail({
             type="text"
             autoComplete="nickname"
             maxLength={LIMITS.who}
-            placeholder="你的名字"
+            placeholder={t.yourName}
             value={name}
             aria-invalid={nameMissing}
             aria-describedby={nameMissing ? nameHintId : undefined}
@@ -319,19 +312,19 @@ export function ItemDetail({
               role="alert"
               className="-mt-1 text-sm text-[#A32018]"
             >
-              先寫名字，大家才知道是誰說的
+              {t.nameMissing}
             </p>
           )}
           <div className="flex gap-2">
             <label htmlFor={bodyId} className="sr-only">
-              留言內容
+              {t.commentLabel}
             </label>
             <input
               id={bodyId}
               type="text"
               autoComplete="off"
               maxLength={LIMITS.comment}
-              placeholder="想說什麼？"
+              placeholder={t.commentPlaceholder}
               value={body}
               onChange={event => setBody(event.target.value)}
               className={cn(FIELD, 'min-w-0 flex-1 border-[#8FAE98]', FOCUS)}
@@ -344,7 +337,7 @@ export function ItemDetail({
                 FOCUS
               )}
             >
-              送出
+              {t.send}
             </button>
           </div>
         </form>
@@ -360,7 +353,7 @@ export function ItemDetail({
             FOCUS
           )}
         >
-          刪除這項
+          {t.deleteItem}
         </button>
         <div className="ml-auto flex gap-2">
           <button
@@ -371,7 +364,7 @@ export function ItemDetail({
               FOCUS
             )}
           >
-            收起
+            {t.close}
           </button>
           <button
             type="button"
@@ -381,7 +374,7 @@ export function ItemDetail({
               FOCUS
             )}
           >
-            {editLabel}
+            {editLabel ?? t.edit}
           </button>
         </div>
       </div>
@@ -396,12 +389,14 @@ function ReactionButton({
   reaction: ReactionSummary
   onToggle: () => void
 }) {
+  const { t } = useLang()
+  const label = t.reactions[reaction.key]
   return (
     <button
       type="button"
       aria-pressed={reaction.mine}
-      aria-label={`${reaction.label}，${reaction.count} 人`}
-      title={reaction.label}
+      aria-label={t.reactionAria(label, reaction.count)}
+      title={label}
       onClick={onToggle}
       className={cn(
         'flex h-11 min-w-[48px] items-center justify-center gap-1 rounded-full border px-2.5 text-[15px]',
@@ -419,7 +414,7 @@ function ReactionButton({
   )
 }
 
-/** 「○○ 提議」：名字太長時只截名字，「提議」兩個字永遠留著 */
+/** 「○○ 提議」（法文「Idée de ○○」）：名字太長時只截名字，「提議」兩個字永遠留著 */
 export function Proposer({
   who,
   className
@@ -427,10 +422,14 @@ export function Proposer({
   who: string
   className?: string
 }) {
+  const { t } = useLang()
   return (
     <span className={cn('flex min-w-0 max-w-full', className)}>
+      {t.proposerBefore && (
+        <span className="shrink-0 whitespace-pre">{t.proposerBefore}</span>
+      )}
       <span className="min-w-0 truncate">{who}</span>
-      <span className="shrink-0">&nbsp;提議</span>
+      {t.proposerAfter && <span className="shrink-0">{t.proposerAfter}</span>}
     </span>
   )
 }
@@ -447,6 +446,7 @@ export function CardMeta({
   commentCount: number
   className?: string
 }) {
+  const { t } = useLang()
   // 有人按 👍（支持）就固定排第一個，再加 1 種人數最多的表情；同樣人數時照 config 的順序
   const used = reactions.filter(reaction => reaction.count > 0)
   const like = used.find(reaction => reaction.key === 'like')
@@ -455,10 +455,13 @@ export function CardMeta({
     .sort((a, b) => b.count - a.count)
   const top = like ? [like, ...others.slice(0, 1)] : others.slice(0, 2)
   if (!who && top.length === 0 && commentCount === 0) return null
-  const spoken = [
-    ...top.map(reaction => `${reaction.label} ${reaction.count}`),
-    ...(commentCount > 0 ? [`留言 ${commentCount}`] : [])
-  ].join('、')
+  const spoken = t.metaSpoken(
+    top.map(reaction => ({
+      label: t.reactions[reaction.key],
+      count: reaction.count
+    })),
+    commentCount
+  )
   return (
     <span className={cn('flex flex-wrap gap-x-3', className)}>
       {who && <Proposer who={who} />}
@@ -471,13 +474,4 @@ export function CardMeta({
       {commentCount > 0 && <span aria-hidden="true">💬 {commentCount}</span>}
     </span>
   )
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getMonth() + 1}/${date.getDate()} ${pad(
-    date.getHours()
-  )}:${pad(date.getMinutes())}`
 }
