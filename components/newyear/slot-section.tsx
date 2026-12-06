@@ -6,7 +6,12 @@ import { KINDS, LIMITS } from '@/lib/newyear/config'
 import { getSavedName } from '@/lib/newyear/identity'
 import type { DayId, Item, Slot } from '@/lib/newyear/types'
 import type { Planner } from '@/lib/newyear/use-planner'
-import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
+import {
+  CardMeta,
+  ItemDetail,
+  RECOVER_HINT,
+  confirmRemoveItem
+} from './item-detail'
 import { ItemForm, useRevealOnMount } from './item-form'
 import { FOCUS, KIND_TAG, TONE, type Tone } from './styles'
 
@@ -45,7 +50,7 @@ export function SlotSection({
   const adding = open?.type === 'add' && open.slotId === slot.id
 
   return (
-    <section className="flex gap-3">
+    <section data-slot-id={slot.id} className="flex gap-3 rounded-xl">
       <div aria-hidden="true" className="flex w-3.5 shrink-0 flex-col items-center">
         <span className={cn('mt-[17px] h-2.5 w-2.5 shrink-0 rounded-full', t.dot)} />
         <span className={cn('w-0.5 flex-1', t.rail)} />
@@ -79,24 +84,18 @@ export function SlotSection({
                 >
                   往後移
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const message =
-                      items.length > 0
-                        ? `刪除「${slot.name}」？裡面的 ${items.length} 樣東西會回到口袋。`
-                        : `刪除「${slot.name}」這個時段？`
-                    if (window.confirm(message)) {
-                      planner.removeSlot(slot.id)
-                      setOpen(null)
-                    }
-                  }}
-                  className={cn(SLOT_ACTION, 'text-[#A32018]', FOCUS)}
-                >
-                  刪除時段
-                </button>
               </>
             }
+            onDelete={() => {
+              const message =
+                (items.length > 0
+                  ? `刪除「${slot.name}」這個時段？裡面的 ${items.length} 樣東西會先放進口袋。`
+                  : `刪除「${slot.name}」這個時段？`) + RECOVER_HINT
+              if (window.confirm(message)) {
+                planner.removeSlot(slot.id)
+                setOpen(null)
+              }
+            }}
           />
         ) : (
           <div className="flex h-11 items-center justify-between">
@@ -227,6 +226,8 @@ interface SlotNameFormProps {
   onSubmit: (name: string) => void
   onCancel: () => void
   extra?: React.ReactNode
+  /** 有給就在最下面一排左邊放紅字「刪除時段」，和移動的按鈕分開 */
+  onDelete?: () => void
 }
 
 /** 新增時段、或改時段名稱用的小表單 */
@@ -235,7 +236,8 @@ export function SlotNameForm({
   submitLabel,
   onSubmit,
   onCancel,
-  extra
+  extra,
+  onDelete
 }: SlotNameFormProps) {
   const [name, setName] = React.useState(initial)
   const inputId = React.useId()
@@ -269,24 +271,38 @@ export function SlotNameForm({
         )}
       />
       {extra && <div className="flex flex-wrap gap-x-1">{extra}</div>}
-      <div className="flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className={cn('h-11 rounded-[10px] px-4 text-[15px] text-[#4A6353]', FOCUS)}
-        >
-          取消
-        </button>
-        <button
-          type="submit"
-          disabled={!canSubmit}
-          className={cn(
-            'h-11 rounded-[10px] bg-[#1F7A4D] px-5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
-            FOCUS
-          )}
-        >
-          {submitLabel}
-        </button>
+      <div className="flex flex-wrap items-center gap-2">
+        {onDelete && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className={cn(
+              '-ml-1 h-11 whitespace-nowrap rounded-[10px] px-2 text-[15px] text-[#A32018]',
+              FOCUS
+            )}
+          >
+            刪除時段
+          </button>
+        )}
+        <div className="ml-auto flex gap-2">
+          <button
+            type="button"
+            onClick={onCancel}
+            className={cn('h-11 whitespace-nowrap rounded-[10px] px-4 text-[15px] text-[#4A6353]', FOCUS)}
+          >
+            取消
+          </button>
+          <button
+            type="submit"
+            disabled={!canSubmit}
+            className={cn(
+              'h-11 whitespace-nowrap rounded-[10px] bg-[#1F7A4D] px-5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
+              FOCUS
+            )}
+          >
+            {submitLabel}
+          </button>
+        </div>
       </div>
     </form>
   )

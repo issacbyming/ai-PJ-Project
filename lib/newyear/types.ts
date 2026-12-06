@@ -40,11 +40,34 @@ export interface Reaction {
   clientId: string
 }
 
+/** 「最近刪除」裡的一筆：刪之前的樣子，按「復原」就照這份放回去 */
+interface TrashBase {
+  id: string
+  /** 列表上顯示的名稱 */
+  label: string
+  /** 刪的人在那台手機記住的名字，可以是空字串 */
+  who: string
+  createdAt: string
+}
+
+export type TrashEntry =
+  | (TrashBase & {
+      kind: 'item'
+      payload: { item: Item; comments: Comment[]; reactions: Reaction[] }
+    })
+  | (TrashBase & {
+      kind: 'slot'
+      /** itemIds：刪掉時原本在這個時段裡的卡片（它們被放進口袋） */
+      payload: { slot: Slot; itemIds: string[] }
+    })
+
 export interface PlannerData {
   slots: Slot[]
   items: Item[]
   comments: Comment[]
   reactions: Reaction[]
+  /** 卡片與時段的「最近刪除」，新的在前 */
+  trash: TrashEntry[]
 }
 
 export type RemoteEvent =
@@ -57,6 +80,8 @@ export type RemoteEvent =
   | { type: 'comment-delete'; id: string }
   | { type: 'reaction-add'; reaction: Reaction }
   | { type: 'reaction-remove'; reaction: Reaction }
+  | { type: 'trash-upsert'; entry: TrashEntry }
+  | { type: 'trash-delete'; id: string }
 
 export interface Backend {
   /** cloud：大家共用；local：只存在這台裝置的瀏覽器 */
@@ -71,4 +96,9 @@ export interface Backend {
   removeComment(id: string): Promise<void>
   addReaction(reaction: Reaction): Promise<void>
   removeReaction(reaction: Reaction): Promise<void>
+  /** 復原時把留言、表情原封不動放回去；已經在的就跳過 */
+  restoreComments(comments: Comment[]): Promise<void>
+  restoreReactions(reactions: Reaction[]): Promise<void>
+  addTrash(entry: TrashEntry): Promise<void>
+  removeTrash(id: string): Promise<void>
 }

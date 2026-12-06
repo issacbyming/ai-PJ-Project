@@ -3,14 +3,15 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { DAYS, TRIP } from '@/lib/newyear/config'
-import type { DayId } from '@/lib/newyear/types'
+import type { DayId, TrashEntry } from '@/lib/newyear/types'
 import { usePlanner, type Planner as PlannerState } from '@/lib/newyear/use-planner'
 import { Fireworks } from './fireworks'
+import { NoticeBar } from './notice-bar'
 import { Pocket } from './pocket'
+import { RecentlyDeleted, type DeletedRow } from './recently-deleted'
 import { SlotNameForm, SlotSection, type OpenPanel } from './slot-section'
 import { FOCUS, TONE, type Tone } from './styles'
-
-const COLUMN = 'mx-auto w-full max-w-[560px] px-5'
+import { COLUMN, TripHeader } from './trip-header'
 
 export function Planner() {
   const planner = usePlanner()
@@ -31,30 +32,17 @@ export function Planner() {
     // 面板打開、收起時由程式決定捲到哪，關掉瀏覽器自動「固定畫面位置」的調整，免得兩邊互相打架
     <div className="min-h-screen bg-[#EEF4EC] pb-24" style={{ overflowAnchor: 'none' }}>
       <div className="bg-[#0C1030] pt-7 text-[#F4F2FF]">
-        <header className={cn(COLUMN, 'flex flex-col')}>
-          <div className="flex h-11 items-center justify-between">
-            <span
-              className="text-[13px] font-medium tracking-[0.04em] text-[#FFC857]"
-              style={{ fontFamily: 'var(--font-display), system-ui, sans-serif' }}
-            >
-              {TRIP.years}
-            </span>
-            <CopyLinkButton />
-          </div>
-          <h1 className="mt-5 text-[40px] font-extrabold leading-[48px] tracking-[0.02em]">
-            {TRIP.title}
-          </h1>
-          <p className="mt-2 text-sm leading-[22px] text-[#B9BEE6]">
-            {TRIP.range} · 點任何一項就能按讚、留言或修改，不用登入
-          </p>
-
+        <TripHeader
+          current="plan"
+          subtitle={`${TRIP.range} · 點任何一項就能按讚、留言或修改，不用登入`}
+        >
           {planner.ready && planner.mode === 'local' && (
             <p className="mt-4 rounded-xl border border-[#FFC857] px-3.5 py-2.5 text-[13px] leading-5 text-[#FFC857]">
               目前是單機試用：資料只存在這台裝置，別人還看不到你的編輯。
             </p>
           )}
 
-          <nav aria-label="跳到哪一天" className="mt-5 flex gap-2">
+          <nav aria-label="跳到哪一天" className="mt-4 flex gap-2">
             <a
               href={`#${DAYS[1].anchor}`}
               className={cn(
@@ -74,7 +62,7 @@ export function Planner() {
               {DAYS[2].nav}
             </a>
           </nav>
-        </header>
+        </TripHeader>
 
         <div className={cn(COLUMN, 'pt-8')}>
           <DaySection day={1} tone="night" planner={planner} open={open} setOpen={setOpen} />
@@ -85,6 +73,15 @@ export function Planner() {
 
       <div className={cn(COLUMN, 'pt-7 text-[#12301F]')}>
         <DaySection day={2} tone="day" planner={planner} open={open} setOpen={setOpen} />
+        <RecentlyDeleted
+          rows={planner.trash.map(entry => toDeletedRow(entry, planner))}
+          restoringIds={planner.restoringIds}
+          onRestore={id => {
+            const entry = planner.trash.find(t => t.id === id)
+            if (entry) planner.restoreTrash(entry).then(() => reveal(entry))
+          }}
+          what="刪掉的卡片和時段"
+        />
       </div>
 
       <Pocket
@@ -93,6 +90,26 @@ export function Planner() {
         expanded={pocketExpanded}
         setExpanded={setExpanded}
       />
+
+      {planner.notice && !planner.error && (
+        <NoticeBar
+          key={planner.notice.key}
+          text={planner.notice.text}
+          onUndo={
+            planner.notice.undo
+              ? () => {
+                  const entry = planner.notice?.undo
+                  if (entry) planner.restoreTrash(entry).then(() => reveal(entry))
+                }
+              : undefined
+          }
+          busy={
+            !!planner.notice.undo &&
+            planner.restoringIds.includes(planner.notice.undo.id)
+          }
+          onDismiss={planner.dismissNotice}
+        />
+      )}
 
       {planner.error && (
         <div
@@ -178,46 +195,70 @@ function DaySection({ day, tone, planner, open, setOpen }: DaySectionProps) {
   )
 }
 
-function CopyLinkButton() {
-  const [copied, setCopied] = React.useState(false)
+/** 復原之後捲到放回去的地方，閃一下黃框（放進口袋的就不捲） */
+function reveal(entry: TrashEntry) {
+  window.setTimeout(() => {
+    const el =
+      entry.kind === 'item'
+        ? document.querySelector<HTMLElement>(`[data-item-card="${entry.payload.item.id}"]`)
+        : document.querySelector<HTMLElement>(`[data-slot-id="${entry.payload.slot.id}"]`)
+    if (!el || el.closest('aside')) return
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    el.animate?.(
+      [
+        { boxShadow: '0 0 0 4px #FFC857' },
+        { boxShadow: '0 0 0 4px #FFC857', offset: 0.6 },
+        { boxShadow: '0 0 0 0 rgba(255,200,87,0)' }
+      ],
+      { duration: 2200 }
+    )
+  }, 100)
+}
 
-  const copy = async () => {
-    const url = window.location.href
-    try {
-      await navigator.clipboard.writeText(url)
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2000)
-    } catch {
-      // 瀏覽器不給用剪貼簿時，改成讓使用者自己複製
-      window.prompt('複製這個連結傳給朋友', url)
+/** 「最近刪除」列表上要顯示的字：是什麼、原本在哪裡 */
+function toDeletedRow(entry: TrashEntry, planner: PlannerState): DeletedRow {
+  const base = {
+    id: entry.id,
+    label: entry.label,
+    who: entry.who,
+    createdAt: entry.createdAt
+  }
+  if (entry.kind === 'item') {
+    const { comments, reactions } = entry.payload
+    const extra = [
+      comments.length > 0 ? `${comments.length} 則留言` : '',
+      reactions.length > 0 ? `${reactions.length} 個表情` : ''
+    ].filter(Boolean)
+    const slotId = entry.payload.item.slotId
+    const allSlots = [...planner.slotsByDay[1], ...planner.slotsByDay[2]]
+    const home =
+      allSlots.find(slot => slot.id === slotId) ??
+      planner.trash.find(
+        (t): t is Extract<TrashEntry, { kind: 'slot' }> =>
+          t.kind === 'slot' && t.payload.slot.id === slotId
+      )?.payload.slot
+    const place = !slotId
+      ? '原本在口袋'
+      : home
+      ? `原本在 ${DAYS[home.day].short}・${home.name}`
+      : '原本的時段已刪除'
+    return {
+      ...base,
+      kindLabel: '卡片',
+      detail: [place, extra.length > 0 ? `連同 ${extra.join('、')}` : '']
+        .filter(Boolean)
+        .join('・')
     }
   }
-
-  return (
-    <button
-      type="button"
-      onClick={copy}
-      className={cn(
-        'flex h-11 items-center gap-1.5 rounded-full border border-[#4A5290] px-3.5 text-[13px] text-[#F4F2FF]',
-        FOCUS
-      )}
-    >
-      <svg
-        width="16"
-        height="16"
-        viewBox="0 0 16 16"
-        aria-hidden="true"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M6.5 9.5l3-3" />
-        <path d="M9 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1" />
-        <path d="M7 11.5l-1 1A2.5 2.5 0 0 1 2.5 9l1-1" />
-      </svg>
-      <span aria-live="polite">{copied ? '已複製' : '複製連結'}</span>
-    </button>
-  )
+  const { slot, itemIds } = entry.payload
+  return {
+    ...base,
+    kindLabel: '時段',
+    detail: [
+      `在 ${DAYS[slot.day].short}`,
+      itemIds.length > 0 ? `刪的時候裡面有 ${itemIds.length} 樣東西` : ''
+    ]
+      .filter(Boolean)
+      .join('・')
+  }
 }

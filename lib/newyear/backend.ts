@@ -10,7 +10,8 @@ import type {
   Reaction,
   ReactionKey,
   RemoteEvent,
-  Slot
+  Slot,
+  TrashEntry
 } from './types'
 
 /* ---------- 雲端：Supabase（大家共用、即時同步） ---------- */
@@ -106,8 +107,69 @@ const fromReaction = (reaction: Reaction): ReactionRow => ({
   client_id: reaction.clientId
 })
 
+interface TrashRow {
+  id: string
+  kind: string
+  label: string
+  who: string
+  payload: unknown
+  created_at: string
+}
+
+/** 行程頁的「最近刪除」只管卡片與時段；帳務頁用自己的代號 */
+const PLANNER_TRASH_KINDS = ['item', 'slot']
+
+const isObject = (value: unknown): value is Record<string, any> =>
+  typeof value === 'object' && value !== null
+
+/** 資料庫裡的 payload 是 JSON，形狀不對的就不列出來，免得復原時出錯 */
+const toTrash = (row: TrashRow): TrashEntry | null => {
+  const base = {
+    id: row.id,
+    label: row.label,
+    who: row.who ?? '',
+    createdAt: row.created_at
+  }
+  const payload = row.payload
+  if (!isObject(payload)) return null
+  if (row.kind === 'item' && isObject(payload.item) && payload.item.id) {
+    return {
+      ...base,
+      kind: 'item',
+      payload: {
+        item: payload.item as Item,
+        comments: Array.isArray(payload.comments) ? payload.comments : [],
+        reactions: Array.isArray(payload.reactions) ? payload.reactions : []
+      }
+    }
+  }
+  if (row.kind === 'slot' && isObject(payload.slot) && payload.slot.id) {
+    return {
+      ...base,
+      kind: 'slot',
+      payload: {
+        slot: payload.slot as Slot,
+        itemIds: Array.isArray(payload.itemIds) ? payload.itemIds : []
+      }
+    }
+  }
+  return null
+}
+
+const fromTrash = (entry: TrashEntry): TrashRow => ({
+  id: entry.id,
+  kind: entry.kind,
+  label: entry.label.slice(0, 80),
+  who: entry.who.slice(0, 20),
+  payload: entry.payload,
+  created_at: entry.createdAt
+})
+
+const byNewest = (a: TrashEntry, b: TrashEntry) =>
+  b.createdAt.localeCompare(a.createdAt)
+
 // 沒有產生資料庫型別檔，所以用寬鬆型別，資料形狀由 toSlot / toItem 把關
-type CloudClient = SupabaseClient<any, 'public', any>
+export type CloudClient = SupabaseClient<any, 'public', any>
 
 function createCloudBackend(client: CloudClient): Backend {
   const check = (error: { message: string } | null) => {
@@ -118,19 +180,31 @@ function createCloudBackend(client: CloudClient): Backend {
     mode: 'cloud',
 
     async load() {
-      const [slots, items, comments, reactions] = await Promise.all([
+      const [slots, items, comments, reactions, trash] = await Promise.all([
         client.from('ny_slots').select('id, day, name, sort'),
         client.from('ny_items').select('id, title, kind, who, slot_id, sort'),
         client
           .from('ny_comments')
           .select('id, item_id, who, body, client_id, created_at'),
-        client.from('ny_reactions').select('item_id, reaction, client_id')
+        client.from('ny_reactions').select('item_id, reaction, client_id'),
+        client
+          .from('ny_trash')
+          .select('id, kind, label, who, payload, created_at')
+          .in('kind', PLANNER_TRASH_KINDS)
+          .order('created_at', { ascending: false })
+          .limit(50)
       ])
       check(slots.error)
       check(items.error)
       check(comments.error)
       check(reactions.error)
       return {
+        // 「最近刪除」讀不到時不影響行程本身，當作沒有
+        trash: trash.error
+          ? []
+          : (trash.data as TrashRow[])
+              .map(toTrash)
+              .filter((entry): entry is TrashEntry => entry !== null),
         slots: (slots.data as SlotRow[]).map(toSlot),
         items: (items.data as ItemRow[]).map(toItem),
         comments: (comments.data as CommentRow[]).map(toComment),
@@ -208,6 +282,19 @@ function createCloudBackend(client: CloudClient): Backend {
             })
           }
         )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ny_trash' },
+          payload => {
+            if (payload.eventType === 'DELETE') {
+              onEvent({ type: 'trash-delete', id: (payload.old as TrashRow).id })
+              return
+            }
+            // 別的頁面（帳務）的刪除紀錄不管
+            const entry = toTrash(payload.new as TrashRow)
+            if (entry) onEvent({ type: 'trash-upsert', entry })
+          }
+        )
         .subscribe(status => {
           // 斷線重連後補抓一次，避免漏掉離線期間別人的編輯
           if (status === 'SUBSCRIBED') {
@@ -270,6 +357,38 @@ function createCloudBackend(client: CloudClient): Backend {
         .delete()
         .match(fromReaction(reaction))
       check(error)
+    },
+
+    async restoreComments(comments) {
+      if (comments.length === 0) return
+      const { error } = await client
+        .from('ny_comments')
+        .upsert(comments.map(fromComment), {
+          onConflict: 'id',
+          ignoreDuplicates: true
+        })
+      check(error)
+    },
+
+    async restoreReactions(reactions) {
+      if (reactions.length === 0) return
+      const { error } = await client
+        .from('ny_reactions')
+        .upsert(reactions.map(fromReaction), {
+          onConflict: 'item_id,reaction,client_id',
+          ignoreDuplicates: true
+        })
+      check(error)
+    },
+
+    async addTrash(entry) {
+      const { error } = await client.from('ny_trash').insert(fromTrash(entry))
+      check(error)
+    },
+
+    async removeTrash(id) {
+      const { error } = await client.from('ny_trash').delete().eq('id', id)
+      check(error)
     }
   }
 }
@@ -290,19 +409,26 @@ function createLocalBackend(): Backend {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<PlannerData>
         if (Array.isArray(parsed.slots) && Array.isArray(parsed.items)) {
-          // 舊版存的資料沒有留言與表情
+          // 舊版存的資料沒有留言、表情與最近刪除
           return {
             slots: parsed.slots,
             items: parsed.items,
             comments: Array.isArray(parsed.comments) ? parsed.comments : [],
-            reactions: Array.isArray(parsed.reactions) ? parsed.reactions : []
+            reactions: Array.isArray(parsed.reactions) ? parsed.reactions : [],
+            trash: Array.isArray(parsed.trash) ? parsed.trash : []
           }
         }
       }
     } catch {
       // 讀不到就當作第一次使用
     }
-    return { slots: DEFAULT_SLOTS, items: [], comments: [], reactions: [] }
+    return {
+      slots: DEFAULT_SLOTS,
+      items: [],
+      comments: [],
+      reactions: [],
+      trash: []
+    }
   }
 
   const write = (data: PlannerData) => {
@@ -393,24 +519,57 @@ function createLocalBackend(): Backend {
           entry => !sameReaction(entry, reaction)
         )
       })
+    },
+
+    async restoreComments(comments) {
+      const data = read()
+      const missing = comments.filter(
+        comment => !data.comments.some(entry => entry.id === comment.id)
+      )
+      write({ ...data, comments: [...data.comments, ...missing] })
+    },
+
+    async restoreReactions(reactions) {
+      const data = read()
+      const missing = reactions.filter(
+        reaction => !data.reactions.some(entry => sameReaction(entry, reaction))
+      )
+      write({ ...data, reactions: [...data.reactions, ...missing] })
+    },
+
+    async addTrash(entry) {
+      const data = read()
+      write({ ...data, trash: [entry, ...data.trash].sort(byNewest).slice(0, 50) })
+    },
+
+    async removeTrash(id) {
+      const data = read()
+      write({ ...data, trash: data.trash.filter(entry => entry.id !== id) })
     }
   }
 }
 
+let cachedClient: CloudClient | null | undefined
 let cached: Backend | null = null
+
+/** 雲端資料庫的連線；沒有設定 Supabase 環境變數時是 null（只存在本機）。帳務頁也用這一個 */
+export function getCloudClient(): CloudClient | null {
+  if (cachedClient !== undefined) return cachedClient
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  cachedClient =
+    url && key
+      ? createClient<any, 'public', any>(url, key, {
+          auth: { persistSession: false }
+        })
+      : null
+  return cachedClient
+}
 
 /** 有設定 Supabase 環境變數就用雲端，否則退回只存在本機 */
 export function getBackend(): Backend {
   if (cached) return cached
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  cached =
-    url && key
-      ? createCloudBackend(
-          createClient<any, 'public', any>(url, key, {
-            auth: { persistSession: false }
-          })
-        )
-      : createLocalBackend()
+  const client = getCloudClient()
+  cached = client ? createCloudBackend(client) : createLocalBackend()
   return cached
 }

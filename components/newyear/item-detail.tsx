@@ -15,7 +15,7 @@ const FIELD =
 const SHOW_LATEST = 3
 
 /** 刪掉留言後，「復原」按鈕留多久（毫秒） */
-const UNDO_MS = 5000
+const UNDO_MS = 10000
 
 interface ItemDetailProps {
   item: Item
@@ -26,6 +26,9 @@ interface ItemDetailProps {
   onClose: () => void
   onDelete: () => void
 }
+
+/** 確認視窗的最後一句：刪錯了去哪裡找回來 */
+export const RECOVER_HINT = '\n\n刪錯了可以到頁面最下面的「最近刪除」按「復原」。'
 
 /** 刪掉一項之前先問一次；上面的留言和表情會一起刪掉，也一起說 */
 export function confirmRemoveItem(item: Item, planner: Planner): boolean {
@@ -40,9 +43,9 @@ export function confirmRemoveItem(item: Item, planner: Planner): boolean {
     .filter(Boolean)
     .join('和 ')
   return window.confirm(
-    extra
+    (extra
       ? `刪除「${item.title}」？這一項的 ${extra}也會一起刪掉。`
-      : `刪除「${item.title}」？`
+      : `刪除「${item.title}」？`) + RECOVER_HINT
   )
 }
 
