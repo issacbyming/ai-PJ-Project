@@ -93,7 +93,7 @@ const zh = {
   tabMoney: '帳務',
   copyLink: '複製連結',
   /** 窄螢幕上「複製連結」的短字；空字串表示不用縮 */
-  copyLinkShort: '',
+  copyLinkShort: '複製',
   copied: '已複製',
   copyPrompt: '複製這個連結傳給朋友',
   /** 切換語言的按鈕：顯示要切過去的語言 */
@@ -164,6 +164,7 @@ const zh = {
     ].join('、'),
   titleLabel: '想吃什麼、玩什麼、做什麼',
   titlePlaceholder: '吃什麼、玩什麼、做什麼？',
+  charsLeft: (left: number) => (left > 0 ? `還可以打 ${left} 個字` : '字數到上限了'),
   kindGroup: '類型',
   proposer: '提議者',
   proposerPlaceholder: '誰的點子？（可以空著）',
@@ -244,7 +245,7 @@ const zh = {
   whoPaysWhom: '誰該給誰',
   paysTo: '要給',
   perPersonDetail: '每個人的明細',
-  paidOwed: (paid: string, owed: string) => `付了 ${paid}・該分 ${owed}`,
+  paidOwed: (paid: string, owed: string): [string, string] => [`付了 ${paid}`, `該分 ${owed}`],
   toReceive: (amount: string) => `要收 ${amount}`,
   toPay: (amount: string) => `要付 ${amount}`,
   even: '剛好',
@@ -381,7 +382,7 @@ const fr: Dict = {
   moveLater: 'Plus tard',
   deleteSlot: 'Supprimer le créneau',
   slotNameLabel: 'Nom du créneau',
-  slotNamePlaceholder: `Nom du créneau, ex.${NB}: en-cas de minuit`,
+  slotNamePlaceholder: `ex.${NB}: en-cas de minuit`,
   confirmDeleteSlot: (name: string, count: number) =>
     `Supprimer le créneau ${q(name)}${NNB}?` +
     (count === 1
@@ -389,7 +390,8 @@ const fr: Dict = {
       : count > 1
       ? ` Les ${count} idées qu’il contient iront d’abord dans la réserve.`
       : ''),
-  addTo: (name: string) => `Ajouter à ${q(name)}`,
+  // 表單就在那個時段底下，法文太長會折行，只寫「Ajouter」
+  addTo: () => 'Ajouter',
   addInSlot: (name: string) => `+ Ajouter à ${q(name)}`,
 
   confirmDeleteItem: (title: string, comments: number, reactions: number) => {
@@ -419,7 +421,7 @@ const fr: Dict = {
   yourName: 'Ton prénom',
   nameMissing: 'Écris d’abord ton prénom, pour qu’on sache qui parle',
   commentLabel: 'Ton commentaire',
-  commentPlaceholder: `Qu’en penses-tu${NNB}?`,
+  commentPlaceholder: `Ton avis${NNB}?`,
   send: 'Envoyer',
   deleteItem: 'Supprimer',
   editOrSchedule: 'Modifier / placer',
@@ -430,6 +432,12 @@ const fr: Dict = {
     ].join(', '),
   titleLabel: 'Quoi manger, quoi faire',
   titlePlaceholder: `Manger, jouer, faire quoi${NNB}?`,
+  charsLeft: (left: number) =>
+    left > 1
+      ? `Encore ${left} caractères`
+      : left === 1
+      ? 'Encore 1 caractère'
+      : 'Nombre maximal de caractères atteint',
   kindGroup: 'Type',
   proposer: 'Idée de',
   proposerPlaceholder: `Qui l’a proposé${NNB}? (facultatif)`,
@@ -439,7 +447,7 @@ const fr: Dict = {
 
   pocket: 'Réserve',
   closePocket: 'Fermer la réserve',
-  pocketHint: 'Idées sans créneau, pour les deux jours',
+  pocketHint: 'Idées sans créneau',
   pocketEmpty:
     'La réserve est vide. Mets-y tes idées, tu pourras ensuite les placer dans un créneau.',
   newIdea: 'Nouvelle idée',
@@ -516,7 +524,7 @@ const fr: Dict = {
   whoPaysWhom: 'Qui doit à qui',
   paysTo: 'doit à',
   perPersonDetail: 'Détail par personne',
-  paidOwed: (paid: string, owed: string) => `A payé ${paid} · sa part ${owed}`,
+  paidOwed: (paid: string, owed: string): [string, string] => [`A payé ${paid}`, `sa part ${owed}`],
   toReceive: (amount: string) => `Reçoit ${amount}`,
   toPay: (amount: string) => `Doit ${amount}`,
   even: 'À égalité',
@@ -550,7 +558,7 @@ const fr: Dict = {
   errDeleteExpense: 'La suppression n’a pas marché, les comptes sont intacts. Réessaie.',
 
   spentOn: 'Pour quoi',
-  spentOnPlaceholder: `ex.${NB}: viande du barbecue, billets de train`,
+  spentOnPlaceholder: `ex.${NB}: billets de train`,
   amount: 'Montant',
   needTitle: 'Écris d’abord pour quoi c’était',
   needAmount: 'Écris d’abord le montant',

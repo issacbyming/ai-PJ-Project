@@ -10,6 +10,7 @@ import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
 import { ItemForm } from './item-form'
 import { useLang } from './lang'
 import { FOCUS, KIND_CHIP, KIND_TAG } from './styles'
+import { LimitHint } from './limit-hint'
 
 interface PocketProps {
   items: Item[]
@@ -248,6 +249,7 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                     {t.toPocket}
                   </button>
                 </div>
+                <LimitHint value={title} max={LIMITS.title} className="px-4 text-[#B9BEE6]" />
               </form>
             )}
           </div>

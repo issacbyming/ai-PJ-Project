@@ -7,6 +7,7 @@ import type { Person } from '@/lib/newyear/ledger-types'
 import type { ExpenseDraft } from '@/lib/newyear/use-ledger'
 import { useRevealOnMount } from './item-form'
 import { useLang } from './lang'
+import { LimitHint } from './limit-hint'
 import { FOCUS } from './styles'
 
 const FIELD =
@@ -158,6 +159,7 @@ export function ExpenseForm({
           )}
         />
         <Problem id={ids.titleHint} text={problems.title} />
+        <LimitHint value={title} max={EXPENSE_LIMITS.title} />
       </div>
 
       <div className="flex flex-col gap-1.5">

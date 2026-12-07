@@ -260,7 +260,14 @@ function SettlementCard({
                           {nameOf(balance.personId)}
                         </p>
                         <p className="text-[13px] leading-5 text-[#5D7566]">
-                          {t.paidOwed(t.money(balance.paid), t.money(balance.owed))}
+                          {t
+                            .paidOwed(t.money(balance.paid), t.money(balance.owed))
+                            .map((part, index) => (
+                              <React.Fragment key={index}>
+                                {index > 0 && t.sep}
+                                <span className="inline-block">{part}</span>
+                              </React.Fragment>
+                            ))}
                         </p>
                       </div>
                       <span

@@ -3,6 +3,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { KIND_ORDER, LIMITS } from '@/lib/newyear/config'
+import { LimitHint } from './limit-hint'
 import type { DayId, Slot } from '@/lib/newyear/types'
 import type { ItemDraft } from '@/lib/newyear/use-planner'
 import { useLang } from './lang'
@@ -72,6 +73,7 @@ export function ItemForm({
         onChange={event => setDraft({ ...draft, title: event.target.value })}
         className={cn(FIELD, FOCUS)}
       />
+      <LimitHint value={draft.title} max={LIMITS.title} />
 
       <div role="group" aria-label={t.kindGroup} className="flex gap-1.5">
         {KIND_ORDER.map(kind => {
@@ -83,7 +85,7 @@ export function ItemForm({
               aria-pressed={selected}
               onClick={() => setDraft({ ...draft, kind })}
               className={cn(
-                'h-11 flex-1 rounded-[10px] border text-sm',
+                'h-11 flex-auto whitespace-nowrap rounded-[10px] border px-2 text-sm',
                 selected
                   ? 'border-[#12301F] bg-[#12301F] font-bold text-white'
                   : 'border-[#8FAE98] bg-white text-[#12301F]',
@@ -194,7 +196,7 @@ export function ItemForm({
             type="submit"
             disabled={!canSubmit}
             className={cn(
-              'h-11 rounded-[10px] bg-[#1F7A4D] px-5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
+              'min-h-11 rounded-[10px] bg-[#1F7A4D] px-5 py-2.5 text-[15px] font-bold text-white disabled:bg-[#C9D6CC] disabled:text-[#4A6353]',
               FOCUS
             )}
           >

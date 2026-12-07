@@ -55,7 +55,7 @@ export function RecentlyDeleted({
           <span className="text-[15px] font-bold">
             {t.recentlyDeletedCount(rows.length)}
           </span>
-          <span className="text-sm text-[#4A6353]">{t.recentlyDeletedHint}</span>
+          <span className="inline-block text-sm text-[#4A6353]">{t.recentlyDeletedHint}</span>
         </span>
         <svg
           width="14"
