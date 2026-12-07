@@ -7,7 +7,8 @@
 - 兩個分頁：「行程」（/newyear）與「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
 - 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
-- 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`；固定文案在 `lib/newyear/config.ts`。
+- 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`。
+- 畫面上的字都在 `lib/newyear/i18n.ts`，中文（zh）與法文（fr）兩份（Rax 2026-12-06 要給說法文的親友用）。新加或改一句字，兩份都要改；少一份 type-check 會失敗。使用者打的內容不翻。頁首的鈕切換語言，記在這支手機；`?lang=fr` 的連結打開就是法文。
 
 ## 資料庫
 - 借用 Vercel 上的 Supabase「ai-service-live-feedback」（Rax「AI 時代服務思考」課的現場回饋工具在用）。環境變數由 Vercel 的 Storage 連線自動帶入，不用手動設。

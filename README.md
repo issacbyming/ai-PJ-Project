@@ -62,7 +62,7 @@ Your app template should now be running on [localhost:3000](http://localhost:300
 
 網站根目錄 `/` 會直接轉到 `/newyear`（設定在 `next.config.js` 的 `redirects`）。
 
-標題、日期等固定文案在 `lib/newyear/config.ts`。
+畫面上的字（含標題、日期）在 `lib/newyear/i18n.ts`，中文與法文兩份；頁首可以切換語言，`?lang=fr` 打開就是法文。
 
 ### 資料存在哪
 
