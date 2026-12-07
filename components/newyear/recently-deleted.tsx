@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
+import { useLang } from './lang'
 import { FOCUS } from './styles'
 
 /** 「最近刪除」列表上的一筆，行程頁、帳務頁各自把資料轉成這個樣子 */
@@ -31,13 +32,14 @@ export function RecentlyDeleted({
   onRestore,
   what
 }: RecentlyDeletedProps) {
+  const { t } = useLang()
   const [open, setOpen] = React.useState(false)
   const listId = React.useId()
 
   if (rows.length === 0) return null
 
   return (
-    <section aria-label="最近刪除" className="pb-8 text-[#12301F]">
+    <section aria-label={t.recentlyDeleted} className="pb-8 text-[#12301F]">
       <button
         type="button"
         aria-expanded={open}
@@ -51,9 +53,9 @@ export function RecentlyDeleted({
         <TrashIcon />
         <span className="min-w-0 flex-1 leading-[22px]">
           <span className="text-[15px] font-bold">
-            最近刪除（{rows.length}）
+            {t.recentlyDeletedCount(rows.length)}
           </span>
-          <span className="text-sm text-[#4A6353]">・刪錯了可以從這裡復原</span>
+          <span className="inline-block text-sm text-[#4A6353]">{t.recentlyDeletedHint}</span>
         </span>
         <svg
           width="14"
@@ -74,7 +76,7 @@ export function RecentlyDeleted({
       {open && (
         <div id={listId} className="mt-2 flex flex-col gap-2">
           <p className="text-sm leading-[22px] text-[#4A6353]">
-            {what}會先留在這裡，按「復原」就放回原本的地方。
+            {t.deletedIntro(what)}
           </p>
           <ul className="flex flex-col gap-2">
             {rows.map(row => {
@@ -92,27 +94,22 @@ export function RecentlyDeleted({
                       <span className="font-bold">{row.label}</span>
                     </p>
                     <p className="mt-0.5 text-[13px] leading-5 text-[#5D7566]">
-                      {[
-                        `${formatTime(row.createdAt)} ${
-                          row.who ? `${row.who}刪的` : '刪除'
-                        }`,
-                        row.detail
-                      ]
+                      {[t.deletedBy(t.time(row.createdAt), row.who), row.detail]
                         .filter(Boolean)
-                        .join('・')}
+                        .join(t.sep)}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => onRestore(row.id)}
                     disabled={busy}
-                    aria-label={`復原「${row.label}」`}
+                    aria-label={t.restoreAria(row.label)}
                     className={cn(
                       'h-11 shrink-0 whitespace-nowrap rounded-[10px] border border-[#1F7A4D] px-4 text-[15px] font-bold text-[#17603C] disabled:opacity-60',
                       FOCUS
                     )}
                   >
-                    {busy ? '復原中…' : '復原'}
+                    {busy ? t.restoring : t.restore}
                   </button>
                 </li>
               )
@@ -141,13 +138,4 @@ function TrashIcon() {
       <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4" />
     </svg>
   )
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getMonth() + 1}/${date.getDate()} ${pad(
-    date.getHours()
-  )}:${pad(date.getMinutes())}`
 }

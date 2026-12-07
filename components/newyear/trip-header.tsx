@@ -4,14 +4,15 @@ import * as React from 'react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { TRIP } from '@/lib/newyear/config'
+import { useLang } from './lang'
 import { FOCUS } from './styles'
 
 export const COLUMN = 'mx-auto w-full max-w-[560px] px-5'
 
 /** 兩個分頁：行程與帳務 */
 const TABS = [
-  { key: 'plan', label: '行程', href: '/newyear' },
-  { key: 'money', label: '帳務', href: '/newyear/ledger' }
+  { key: 'plan', label: 'tabPlan', href: '/newyear' },
+  { key: 'money', label: 'tabMoney', href: '/newyear/ledger' }
 ] as const
 
 export type TabKey = (typeof TABS)[number]['key']
@@ -26,6 +27,7 @@ interface TripHeaderProps {
 
 /** 深色的頁首：年份、複製連結、標題、行程／帳務分頁 */
 export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
+  const { t } = useLang()
   return (
     <header className={cn(COLUMN, 'flex flex-col')}>
       <div className="flex h-11 items-center justify-between">
@@ -35,14 +37,18 @@ export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
         >
           {TRIP.years}
         </span>
-        <CopyLinkButton />
+        {/* 語言切換在「複製連結」左邊；窄螢幕也排在同一行 */}
+        <div className="flex shrink-0 items-center gap-2">
+          <LangButton />
+          <CopyLinkButton />
+        </div>
       </div>
       <h1 className="mt-5 text-[40px] font-extrabold leading-[48px] tracking-[0.02em]">
-        {TRIP.title}
+        {t.tripTitle}
       </h1>
       <p className="mt-2 text-sm leading-[22px] text-[#B9BEE6]">{subtitle}</p>
 
-      <nav aria-label="分頁" className="mt-5 flex border-b border-[#2A3270]">
+      <nav aria-label={t.tabsLabel} className="mt-5 flex border-b border-[#2A3270]">
         {TABS.map(tab => {
           const active = tab.key === current
           return (
@@ -58,7 +64,7 @@ export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
                 FOCUS
               )}
             >
-              {tab.label}
+              {t[tab.label]}
             </Link>
           )
         })}
@@ -69,7 +75,27 @@ export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
   )
 }
 
+/** 顯示「要切過去的那個語言」：中文模式顯示 FR，法文模式顯示 中文 */
+function LangButton() {
+  const { lang, t, setLang } = useLang()
+  return (
+    <button
+      type="button"
+      lang={lang === 'zh' ? 'fr' : 'zh-Hant'}
+      aria-label={t.switchAria}
+      onClick={() => setLang(lang === 'zh' ? 'fr' : 'zh')}
+      className={cn(
+        'flex h-11 items-center whitespace-nowrap rounded-full border border-[#4A5290] px-3.5 text-[13px] text-[#F4F2FF]',
+        FOCUS
+      )}
+    >
+      {t.switchLabel}
+    </button>
+  )
+}
+
 function CopyLinkButton() {
+  const { t } = useLang()
   const [copied, setCopied] = React.useState(false)
 
   const copy = async () => {
@@ -80,7 +106,7 @@ function CopyLinkButton() {
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
       // 瀏覽器不給用剪貼簿時，改成讓使用者自己複製
-      window.prompt('複製這個連結傳給朋友', url)
+      window.prompt(t.copyPrompt, url)
     }
   }
 
@@ -88,8 +114,10 @@ function CopyLinkButton() {
     <button
       type="button"
       onClick={copy}
+      // 窄螢幕只顯示短字時，讀螢幕軟體還是念完整的說法
+      aria-label={t.copyLinkShort && !copied ? t.copyLink : undefined}
       className={cn(
-        'flex h-11 items-center gap-1.5 rounded-full border border-[#4A5290] px-3.5 text-[13px] text-[#F4F2FF]',
+        'flex h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#4A5290] px-3.5 text-[13px] text-[#F4F2FF]',
         FOCUS
       )}
     >
@@ -108,7 +136,18 @@ function CopyLinkButton() {
         <path d="M9 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1" />
         <path d="M7 11.5l-1 1A2.5 2.5 0 0 1 2.5 9l1-1" />
       </svg>
-      <span aria-live="polite">{copied ? '已複製' : '複製連結'}</span>
+      <span aria-live="polite">
+        {copied ? (
+          t.copied
+        ) : t.copyLinkShort ? (
+          <>
+            <span className="min-[375px]:hidden">{t.copyLinkShort}</span>
+            <span className="hidden min-[375px]:inline">{t.copyLink}</span>
+          </>
+        ) : (
+          t.copyLink
+        )}
+      </span>
     </button>
   )
 }

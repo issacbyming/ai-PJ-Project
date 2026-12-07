@@ -3,11 +3,11 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { getSavedName } from '@/lib/newyear/identity'
-import { formatNT } from '@/lib/newyear/ledger-math'
+import type { Dict } from '@/lib/newyear/i18n'
 import type { Expense, ExpenseTrashEntry, Person } from '@/lib/newyear/ledger-types'
 import { useLedger, type Ledger as LedgerState } from '@/lib/newyear/use-ledger'
 import { ExpenseForm } from './expense-form'
-import { RECOVER_HINT } from './item-detail'
+import { useDocumentTitle, useLang } from './lang'
 import { NoticeBar } from './notice-bar'
 import { PeopleSection } from './people-section'
 import { RecentlyDeleted, type DeletedRow } from './recently-deleted'
@@ -21,23 +21,23 @@ type OpenPanel =
   | { type: 'detail'; id: string }
   | { type: 'edit'; id: string }
 
-const UNKNOWN = '（已刪除的人）'
-
 export function Ledger() {
   const ledger = useLedger()
+  const { t } = useLang()
+  useDocumentTitle(t.docTitleLedger)
   const [open, setOpen] = React.useState<OpenPanel>(null)
-  const nameOf = useNameOf(ledger.people)
+  const nameOf = useNameOf(ledger.people, t.unknownPerson)
 
   return (
     <div className="min-h-screen bg-[#EEF4EC] pb-16" style={{ overflowAnchor: 'none' }}>
       <div className="bg-[#0C1030] pb-6 pt-7 text-[#F4F2FF]">
         <TripHeader
           current="money"
-          subtitle="誰先付了錢記在這裡，自動算出最後誰該給誰多少"
+          subtitle={t.ledgerSubtitle}
         >
           {ledger.ready && ledger.mode === 'local' && (
             <p className="mt-4 rounded-xl border border-[#FFC857] px-3.5 py-2.5 text-[13px] leading-5 text-[#FFC857]">
-              目前是單機試用：資料只存在這台裝置，別人還看不到你的編輯。
+              {t.localMode}
             </p>
           )}
         </TripHeader>
@@ -45,7 +45,7 @@ export function Ledger() {
 
       <div className={cn(COLUMN, 'pt-7 text-[#12301F]')}>
         {!ledger.ready ? (
-          <p className="pb-8 text-[15px] text-[#4A6353]">載入中…</p>
+          <p className="pb-8 text-[15px] text-[#4A6353]">{t.loading}</p>
         ) : (
           <>
             <SettlementCard ledger={ledger} nameOf={nameOf} />
@@ -53,21 +53,21 @@ export function Ledger() {
             <div className="pb-8 pt-4">
               {ledger.people.length === 0 ? (
                 <p className="rounded-[14px] border border-dashed border-[#8FAE98] px-4 py-3 text-[15px] leading-[22px] text-[#4A6353]">
-                  還沒有人可以記帳。先到下面的
+                  {t.noPeopleBefore}
                   <a
                     href="#people"
                     className={cn('mx-0.5 font-bold text-[#17603C] underline underline-offset-4', FOCUS)}
                   >
-                    「一起分帳的人」
+                    {t.noPeopleLink}
                   </a>
-                  按「＋ 加人」。
+                  {t.noPeopleAfter}
                 </p>
               ) : open?.type === 'new' ? (
                 <ExpenseForm
                   people={ledger.people}
                   initial={null}
                   defaultPayerId={defaultPayer(ledger.people)}
-                  submitLabel="記下來"
+                  submitLabel={t.record}
                   onSubmit={draft => {
                     ledger.addExpense(draft)
                     setOpen(null)
@@ -83,8 +83,8 @@ export function Ledger() {
                     FOCUS
                   )}
                 >
-                  <span aria-hidden="true" className="text-lg leading-none">＋</span>
-                  記一筆
+                  <span aria-hidden="true" className="text-lg leading-none">{t.plusIcon}</span>
+                  {t.addExpense}
                 </button>
               )}
             </div>
@@ -94,13 +94,13 @@ export function Ledger() {
             <ExpenseList ledger={ledger} open={open} setOpen={setOpen} nameOf={nameOf} />
 
             <RecentlyDeleted
-              rows={ledger.trash.map(entry => toDeletedRow(entry, nameOf))}
+              rows={ledger.trash.map(entry => toDeletedRow(entry, nameOf, t))}
               restoringIds={ledger.restoringIds}
               onRestore={id => {
                 const entry = ledger.trash.find(t => t.id === id)
                 if (entry) ledger.restoreTrash(entry)
               }}
-              what="刪掉的支出"
+              what={t.deletedWhatLedger}
             />
           </>
         )}
@@ -134,7 +134,7 @@ export function Ledger() {
             onClick={ledger.dismissError}
             className={cn('h-11 shrink-0 whitespace-nowrap rounded-lg px-3 font-bold', FOCUS)}
           >
-            知道了
+            {t.gotIt}
           </button>
         </div>
       )}
@@ -149,11 +149,11 @@ function defaultPayer(people: Person[]): string | undefined {
   return people.find(person => person.name === saved)?.id
 }
 
-function useNameOf(people: Person[]) {
+function useNameOf(people: Person[], unknown: string) {
   return React.useMemo(() => {
     const map = new Map(people.map(person => [person.id, person.name]))
-    return (id: string) => map.get(id) ?? UNKNOWN
-  }, [people])
+    return (id: string) => map.get(id) ?? unknown
+  }, [people, unknown])
 }
 
 /* ---------- 結算 ---------- */
@@ -165,6 +165,7 @@ function SettlementCard({
   ledger: LedgerState
   nameOf: (id: string) => string
 }) {
+  const { t } = useLang()
   const [showDetail, setShowDetail] = React.useState(false)
   const detailId = React.useId()
   const { total, transfers, balances } = ledger.settlement
@@ -176,27 +177,27 @@ function SettlementCard({
       className="rounded-[14px] border border-[#D5E0D3] bg-white px-4 pb-2 pt-4 shadow-[0_2px_0_#D5E0D3]"
     >
       <h2 id="settle-heading" className="text-[22px] font-extrabold leading-[30px]">
-        結算
+        {t.settleHeading}
       </h2>
 
       {!hasExpenses ? (
         <p className="pb-3 pt-1 text-[15px] leading-[22px] text-[#4A6353]">
-          還沒有記任何一筆。
+          {t.noExpenses}
         </p>
       ) : (
         <>
           <p className="mt-1 text-[15px] leading-[22px] text-[#4A6353]">
-            總共花了{' '}
-            <span className="font-bold tabular-nums text-[#12301F]">{formatNT(total)}</span>
+            {t.totalSpent}{' '}
+            <span className="font-bold tabular-nums text-[#12301F]">{t.money(total)}</span>
           </p>
 
           {transfers.length === 0 ? (
             <p className="mt-3 rounded-[10px] bg-[#F2F6F1] px-3 py-2.5 text-[15px] leading-[22px]">
-              目前大家剛好打平，不用互相給錢。
+              {t.allEven}
             </p>
           ) : (
             <>
-              <h3 className="mt-3 text-sm font-bold text-[#4A6353]">誰該給誰</h3>
+              <h3 className="mt-3 text-sm font-bold text-[#4A6353]">{t.whoPaysWhom}</h3>
               <ul className="mt-1 flex flex-col">
                 {transfers.map(transfer => (
                   <li
@@ -206,11 +207,11 @@ function SettlementCard({
                     <span className="min-w-0 flex-1 break-words text-[15px] leading-[22px]">
                       {nameOf(transfer.from)}
                       <span aria-hidden="true" className="mx-1.5 text-[#1F7A4D]">→</span>
-                      <span className="sr-only">要給</span>
+                      <span className="sr-only">{t.paysTo}</span>
                       {nameOf(transfer.to)}
                     </span>
                     <span className="shrink-0 whitespace-nowrap text-[17px] font-extrabold tabular-nums">
-                      {formatNT(transfer.amount)}
+                      {t.money(transfer.amount)}
                     </span>
                   </li>
                 ))}
@@ -229,7 +230,7 @@ function SettlementCard({
                 FOCUS
               )}
             >
-              每個人的明細
+              {t.perPersonDetail}
               <svg
                 width="14"
                 height="14"
@@ -259,7 +260,14 @@ function SettlementCard({
                           {nameOf(balance.personId)}
                         </p>
                         <p className="text-[13px] leading-5 text-[#5D7566]">
-                          付了 {formatNT(balance.paid)}・該分 {formatNT(balance.owed)}
+                          {t
+                            .paidOwed(t.money(balance.paid), t.money(balance.owed))
+                            .map((part, index) => (
+                              <React.Fragment key={index}>
+                                {index > 0 && t.sep}
+                                <span className="inline-block">{part}</span>
+                              </React.Fragment>
+                            ))}
                         </p>
                       </div>
                       <span
@@ -269,10 +277,10 @@ function SettlementCard({
                         )}
                       >
                         {net > 0
-                          ? `要收 ${formatNT(net)}`
+                          ? t.toReceive(t.money(net))
                           : net < 0
-                          ? `要付 ${formatNT(-net)}`
-                          : '剛好'}
+                          ? t.toPay(t.money(-net))
+                          : t.even}
                       </span>
                     </li>
                   )
@@ -299,12 +307,13 @@ function ExpenseList({
   setOpen: (open: OpenPanel) => void
   nameOf: (id: string) => string
 }) {
+  const { t } = useLang()
   if (ledger.expenses.length === 0) return null
 
   return (
     <section aria-labelledby="expenses-heading" className="pb-8">
       <h2 id="expenses-heading" className="mb-3 text-[22px] font-extrabold leading-[30px]">
-        支出明細
+        {t.expensesHeading}
       </h2>
       <ul className="flex flex-col gap-2">
         {ledger.expenses.map(expense => (
@@ -313,7 +322,7 @@ function ExpenseList({
               <ExpenseForm
                 people={ledger.people}
                 initial={expense}
-                submitLabel="儲存"
+                submitLabel={t.save}
                 onSubmit={draft => {
                   ledger.updateExpense(expense, draft)
                   setOpen({ type: 'detail', id: expense.id })
@@ -336,7 +345,8 @@ function ExpenseList({
                 }}
                 onDelete={() => {
                   const ok = window.confirm(
-                    `刪除「${expense.title}」${formatNT(expense.amount)}？` + RECOVER_HINT
+                    t.confirmDeleteExpense(expense.title, t.money(expense.amount)) +
+                      t.recoverHint
                   )
                   if (!ok) return
                   ledger.removeExpense(expense.id)
@@ -358,11 +368,11 @@ function ExpenseList({
                     {expense.title}
                   </span>
                   <span className="text-[13px] leading-5 text-[#5D7566]">
-                    {summary(expense, ledger.people, nameOf)}
+                    {summary(expense, ledger.people, nameOf, t)}
                   </span>
                 </span>
                 <span className="shrink-0 whitespace-nowrap text-[15px] font-extrabold tabular-nums">
-                  {formatNT(expense.amount)}
+                  {t.money(expense.amount)}
                 </span>
               </button>
             )}
@@ -373,14 +383,21 @@ function ExpenseList({
   )
 }
 
-/** 「妹妹付・分成 4 份」；全部人都分時寫「大家一起分」；只有一份時寫「全部算爸媽的」 */
-function summary(expense: Expense, people: Person[], nameOf: (id: string) => string) {
+/** 「妹妹付・4 個人分」；全部人都分時寫「大家一起分」；只有一個人時寫「全部算爸爸的」 */
+function summary(
+  expense: Expense,
+  people: Person[],
+  nameOf: (id: string) => string,
+  t: Dict
+) {
   const split = new Set(expense.splitIds)
   const everyone = people.length > 0 && people.every(person => split.has(person.id))
   const only = split.size === 1 ? nameOf(Array.from(split)[0]) : null
-  return `${nameOf(expense.payerId)}付・${
-    everyone ? '大家一起分' : only ? `全部算${only}的` : `分成 ${split.size} 份`
-  }`
+  return t.expenseSummary(nameOf(expense.payerId), {
+    everyone,
+    only,
+    count: split.size
+  })
 }
 
 function ExpenseDetail({
@@ -398,6 +415,7 @@ function ExpenseDetail({
   onClose: () => void
   onDelete: () => void
 }) {
+  const { t } = useLang()
   const ref = React.useRef<HTMLDivElement>(null)
   const count = new Set(expense.splitIds).size
 
@@ -413,7 +431,7 @@ function ExpenseDetail({
     <div
       ref={ref}
       tabIndex={-1}
-      aria-label={`${expense.title}：明細`}
+      aria-label={t.expenseAria(expense.title)}
       onKeyDown={event => {
         if (event.key === 'Escape') onClose()
       }}
@@ -424,27 +442,27 @@ function ExpenseDetail({
           {expense.title}
         </p>
         <p className="shrink-0 whitespace-nowrap text-base font-extrabold tabular-nums leading-6">
-          {formatNT(expense.amount)}
+          {t.money(expense.amount)}
         </p>
       </div>
 
       <dl className="flex flex-col gap-2 text-[15px] leading-[22px]">
         <div>
-          <dt className="text-[13px] leading-5 text-[#5D7566]">誰付的</dt>
+          <dt className="text-[13px] leading-5 text-[#5D7566]">{t.whoPaid}</dt>
           <dd className="break-words">{nameOf(expense.payerId)}</dd>
         </div>
         <div>
           <dt className="text-[13px] leading-5 text-[#5D7566]">
-            要分的（{count} 份，每份約 {formatNT(expense.amount / Math.max(count, 1))}）
+            {t.splitDetail(count, t.money(expense.amount / Math.max(count, 1)))}
           </dt>
           <dd className="break-words">
-            {expense.splitIds.map(id => nameOf(id)).join('、')}
+            {expense.splitIds.map(id => nameOf(id)).join(t.listJoin)}
           </dd>
         </div>
       </dl>
 
       <p className="text-[13px] leading-5 text-[#5D7566]">
-        {formatTime(expense.createdAt)} {expense.who ? `${expense.who}記的` : '記的'}
+        {t.recordedBy(t.time(expense.createdAt), expense.who)}
       </p>
 
       {/* 刪除靠左、收起與編輯靠右；太窄時右邊那組整組換到下一行，字不斷開 */}
@@ -457,7 +475,7 @@ function ExpenseDetail({
             FOCUS
           )}
         >
-          刪除這筆
+          {t.deleteExpense}
         </button>
         <div className="ml-auto flex gap-2">
           <button
@@ -468,7 +486,7 @@ function ExpenseDetail({
               FOCUS
             )}
           >
-            收起
+            {t.close}
           </button>
           <button
             type="button"
@@ -478,7 +496,7 @@ function ExpenseDetail({
               FOCUS
             )}
           >
-            編輯
+            {t.edit}
           </button>
         </div>
       </div>
@@ -489,7 +507,8 @@ function ExpenseDetail({
 /** 「最近刪除」列表上要顯示的字，例如「NT$1,250・妹妹付」 */
 function toDeletedRow(
   entry: ExpenseTrashEntry,
-  nameOf: (id: string) => string
+  nameOf: (id: string) => string,
+  t: Dict
 ): DeletedRow {
   const { expense, people } = entry.payload
   const payer =
@@ -497,19 +516,10 @@ function toDeletedRow(
     nameOf(expense.payerId)
   return {
     id: entry.id,
-    kindLabel: '支出',
+    kindLabel: t.kindExpense,
     label: entry.label,
     who: entry.who,
     createdAt: entry.createdAt,
-    detail: `${formatNT(expense.amount)}・${payer}付`
+    detail: t.deletedExpenseDetail(t.money(expense.amount), payer)
   }
-}
-
-function formatTime(iso: string): string {
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return ''
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${date.getMonth() + 1}/${date.getDate()} ${pad(date.getHours())}:${pad(
-    date.getMinutes()
-  )}`
 }

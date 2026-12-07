@@ -2,13 +2,15 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { KIND_ORDER, KINDS, LIMITS } from '@/lib/newyear/config'
+import { KIND_ORDER, LIMITS } from '@/lib/newyear/config'
 import { getSavedName } from '@/lib/newyear/identity'
 import type { Item, Kind } from '@/lib/newyear/types'
 import type { Planner } from '@/lib/newyear/use-planner'
 import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
 import { ItemForm } from './item-form'
+import { useLang } from './lang'
 import { FOCUS, KIND_CHIP, KIND_TAG } from './styles'
+import { LimitHint } from './limit-hint'
 
 interface PocketProps {
   items: Item[]
@@ -19,6 +21,7 @@ interface PocketProps {
 
 /** 畫面底部的「口袋」：還沒排時段的點子，兩天共用 */
 export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
+  const { t } = useLang()
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [detailId, setDetailId] = React.useState<string | null>(null)
   const [title, setTitle] = React.useState('')
@@ -61,14 +64,14 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
       {expanded && (
         <button
           type="button"
-          aria-label="收起口袋"
+          aria-label={t.closePocket}
           onClick={close}
           className="fixed inset-0 z-30 cursor-default bg-[#0C1030]/50"
         />
       )}
 
       <aside
-        aria-label="口袋"
+        aria-label={t.pocket}
         className="fixed inset-x-0 bottom-0 z-40 mx-auto w-full max-w-[560px] rounded-t-[22px] bg-[#0C1030] pb-[env(safe-area-inset-bottom)] text-white shadow-[0_-8px_24px_rgba(12,16,48,0.28)]"
       >
         <button
@@ -81,12 +84,12 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
             FOCUS
           )}
         >
-          <span className="text-base font-extrabold">口袋</span>
+          <span className="text-base font-extrabold">{t.pocket}</span>
           <span className="flex h-6 min-w-[24px] items-center justify-center rounded-full bg-[#FFC857] px-1.5 text-xs font-bold text-[#2A1A00]">
             {items.length}
           </span>
           <span className="min-w-0 flex-1 truncate text-[13px] text-[#B9BEE6]">
-            還沒排時段的點子，兩天共用
+            {t.pocketHint}
           </span>
           <svg
             width="18"
@@ -116,7 +119,7 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                 initial={editing}
                 slotsByDay={planner.slotsByDay}
                 showSlot
-                submitLabel="儲存"
+                submitLabel={t.save}
                 onSubmit={draft => {
                   planner.updateItem({ ...editing, ...draft })
                   setEditingId(null)
@@ -127,7 +130,7 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                   setDetailId(editing.id)
                 }}
                 onDelete={() => {
-                  if (!confirmRemoveItem(editing, planner)) return
+                  if (!confirmRemoveItem(editing, planner, t)) return
                   planner.removeItem(editing.id)
                   setEditingId(null)
                 }}
@@ -137,14 +140,14 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                 key={detail.id}
                 item={detail}
                 planner={planner}
-                editLabel="編輯／排時段"
+                editLabel={t.editOrSchedule}
                 onEdit={() => {
                   setDetailId(null)
                   setEditingId(detail.id)
                 }}
                 onClose={() => setDetailId(null)}
                 onDelete={() => {
-                  if (!confirmRemoveItem(detail, planner)) return
+                  if (!confirmRemoveItem(detail, planner, t)) return
                   planner.removeItem(detail.id)
                   setDetailId(null)
                 }}
@@ -169,8 +172,8 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                           KIND_TAG[item.kind]
                         )}
                       >
-                        <span aria-hidden="true">{KINDS[item.kind].short}</span>
-                        <span className="sr-only">{KINDS[item.kind].label}：</span>
+                        <span aria-hidden="true">{t.kinds[item.kind].short}</span>
+                        <span className="sr-only">{t.kindSr(t.kinds[item.kind].label)}</span>
                       </span>
                       <span className="flex min-w-0 flex-col">
                         <span className="break-words text-sm">
@@ -190,13 +193,13 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
               </ul>
             ) : (
               <p className="text-sm leading-6 text-[#B9BEE6]">
-                口袋是空的。想到什麼先丟進來，之後再點它排到某個時段。
+                {t.pocketEmpty}
               </p>
             )}
 
             {!editing && !detail && (
               <form onSubmit={addToPocket} className="flex flex-col gap-2">
-                <div role="group" aria-label="類型" className="flex gap-1.5">
+                <div role="group" aria-label={t.kindGroup} className="flex gap-1.5">
                   {KIND_ORDER.map(option => {
                     const selected = kind === option
                     return (
@@ -213,21 +216,21 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                           FOCUS
                         )}
                       >
-                        {KINDS[option].label}
+                        {t.kinds[option].label}
                       </button>
                     )
                   })}
                 </div>
                 <div className="flex gap-2">
                   <label htmlFor={inputId} className="sr-only">
-                    新增點子
+                    {t.newIdea}
                   </label>
                   <input
                     id={inputId}
                     type="text"
                     autoComplete="off"
                     maxLength={LIMITS.title}
-                    placeholder="想吃什麼？想玩什麼？"
+                    placeholder={t.newIdeaPlaceholder}
                     value={title}
                     onChange={event => setTitle(event.target.value)}
                     className={cn(
@@ -243,9 +246,10 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                       FOCUS
                     )}
                   >
-                    丟進口袋
+                    {t.toPocket}
                   </button>
                 </div>
+                <LimitHint value={title} max={LIMITS.title} className="px-4 text-[#B9BEE6]" />
               </form>
             )}
           </div>

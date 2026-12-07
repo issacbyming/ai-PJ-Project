@@ -2,17 +2,13 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { KINDS, LIMITS } from '@/lib/newyear/config'
+import { LIMITS } from '@/lib/newyear/config'
 import { getSavedName } from '@/lib/newyear/identity'
 import type { DayId, Item, Slot } from '@/lib/newyear/types'
 import type { Planner } from '@/lib/newyear/use-planner'
-import {
-  CardMeta,
-  ItemDetail,
-  RECOVER_HINT,
-  confirmRemoveItem
-} from './item-detail'
+import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
 import { ItemForm, useRevealOnMount } from './item-form'
+import { useLang } from './lang'
 import { FOCUS, KIND_TAG, TONE, type Tone } from './styles'
 
 /** 整頁同一時間只會打開一個表單 */
@@ -46,6 +42,7 @@ export function SlotSection({
   isLast
 }: SlotSectionProps) {
   const t = TONE[tone]
+  const { t: words } = useLang()
   const editingSlot = open?.type === 'slot' && open.slotId === slot.id
   const adding = open?.type === 'add' && open.slotId === slot.id
 
@@ -60,7 +57,7 @@ export function SlotSection({
         {editingSlot ? (
           <SlotNameForm
             initial={slot.name}
-            submitLabel="儲存"
+            submitLabel={words.save}
             onSubmit={name => {
               planner.renameSlot(slot, name)
               setOpen(null)
@@ -74,7 +71,7 @@ export function SlotSection({
                   onClick={() => planner.moveSlot(slot, -1)}
                   className={cn(SLOT_ACTION, FOCUS)}
                 >
-                  往前移
+                  {words.moveEarlier}
                 </button>
                 <button
                   type="button"
@@ -82,15 +79,14 @@ export function SlotSection({
                   onClick={() => planner.moveSlot(slot, 1)}
                   className={cn(SLOT_ACTION, FOCUS)}
                 >
-                  往後移
+                  {words.moveLater}
                 </button>
               </>
             }
             onDelete={() => {
               const message =
-                (items.length > 0
-                  ? `刪除「${slot.name}」這個時段？裡面的 ${items.length} 樣東西會先放進口袋。`
-                  : `刪除「${slot.name}」這個時段？`) + RECOVER_HINT
+                words.confirmDeleteSlot(slot.name, items.length) +
+                words.recoverHint
               if (window.confirm(message)) {
                 planner.removeSlot(slot.id)
                 setOpen(null)
@@ -102,7 +98,7 @@ export function SlotSection({
             <h3 className="text-[17px] font-bold">{slot.name}</h3>
             <button
               type="button"
-              aria-label={`編輯時段「${slot.name}」`}
+              aria-label={words.slotEditAria(slot.name)}
               onClick={() => setOpen({ type: 'slot', slotId: slot.id })}
               className={cn(
                 '-mr-2 flex h-11 w-11 items-center justify-center rounded-full',
@@ -123,14 +119,14 @@ export function SlotSection({
                 initial={item}
                 slotsByDay={planner.slotsByDay}
                 showSlot
-                submitLabel="儲存"
+                submitLabel={words.save}
                 onSubmit={draft => {
                   planner.updateItem({ ...item, ...draft })
                   setOpen(null)
                 }}
                 onCancel={() => setOpen({ type: 'detail', itemId: item.id })}
                 onDelete={() => {
-                  if (!confirmRemoveItem(item, planner)) return
+                  if (!confirmRemoveItem(item, planner, words)) return
                   planner.removeItem(item.id)
                   setOpen(null)
                 }}
@@ -143,7 +139,7 @@ export function SlotSection({
                 onEdit={() => setOpen({ type: 'edit', itemId: item.id })}
                 onClose={() => setOpen(null)}
                 onDelete={() => {
-                  if (!confirmRemoveItem(item, planner)) return
+                  if (!confirmRemoveItem(item, planner, words)) return
                   planner.removeItem(item.id)
                   setOpen(null)
                 }}
@@ -162,11 +158,11 @@ export function SlotSection({
               >
                 <span
                   className={cn(
-                    'flex h-[26px] w-10 shrink-0 items-center justify-center rounded-md text-xs font-bold',
+                    'flex h-[26px] min-w-[40px] shrink-0 items-center justify-center whitespace-nowrap rounded-md px-1.5 text-xs font-bold',
                     KIND_TAG[item.kind]
                   )}
                 >
-                  {KINDS[item.kind].label}
+                  {words.kinds[item.kind].label}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words text-[15px]">{item.title}</span>
@@ -191,7 +187,7 @@ export function SlotSection({
                 slotId: slot.id
               }}
               slotsByDay={planner.slotsByDay}
-              submitLabel={`加到「${slot.name}」`}
+              submitLabel={words.addTo(slot.name)}
               onSubmit={draft => {
                 planner.addItem(draft)
                 setOpen(null)
@@ -208,7 +204,7 @@ export function SlotSection({
                 FOCUS
               )}
             >
-              ＋ 加在「{slot.name}」
+              {words.addInSlot(slot.name)}
             </button>
           )}
         </div>
@@ -239,6 +235,7 @@ export function SlotNameForm({
   extra,
   onDelete
 }: SlotNameFormProps) {
+  const { t } = useLang()
   const [name, setName] = React.useState(initial)
   const inputId = React.useId()
   const canSubmit = name.trim().length > 0
@@ -254,7 +251,7 @@ export function SlotNameForm({
       className="flex scroll-mb-24 scroll-mt-4 flex-col gap-2 rounded-[14px] border-2 border-[#1F7A4D] bg-white p-3.5 text-[#12301F]"
     >
       <label htmlFor={inputId} className="sr-only">
-        時段名稱
+        {t.slotNameLabel}
       </label>
       <input
         id={inputId}
@@ -262,7 +259,7 @@ export function SlotNameForm({
         autoFocus
         autoComplete="off"
         maxLength={LIMITS.slotName}
-        placeholder="時段名稱，例如：宵夜"
+        placeholder={t.slotNamePlaceholder}
         value={name}
         onChange={event => setName(event.target.value)}
         className={cn(
@@ -281,7 +278,7 @@ export function SlotNameForm({
               FOCUS
             )}
           >
-            刪除時段
+            {t.deleteSlot}
           </button>
         )}
         <div className="ml-auto flex gap-2">
@@ -290,7 +287,7 @@ export function SlotNameForm({
             onClick={onCancel}
             className={cn('h-11 whitespace-nowrap rounded-[10px] px-4 text-[15px] text-[#4A6353]', FOCUS)}
           >
-            取消
+            {t.cancel}
           </button>
           <button
             type="submit"

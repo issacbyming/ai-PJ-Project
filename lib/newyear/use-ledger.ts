@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useLang } from '@/components/newyear/lang'
 import { getSavedName, newId } from './identity'
 import { getLedgerBackend } from './ledger-backend'
 import { settle } from './ledger-math'
@@ -65,6 +66,10 @@ const bySort = (a: Person, b: Person) =>
   a.sort - b.sort || a.createdAt.localeCompare(b.createdAt)
 
 export function useLedger() {
+  // 提示與錯誤訊息用當下的語言；放在 ref 裡，換語言時不用重做這些函式
+  const { t } = useLang()
+  const words = React.useRef(t)
+  words.current = t
   const backendRef = React.useRef<LedgerBackend | null>(null)
   const [data, setData] = React.useState<LedgerData>({
     people: [],
@@ -105,7 +110,7 @@ export function useLedger() {
       setData(await backend.load())
       setReady(true)
     } catch {
-      setError('讀不到資料，請檢查網路後重新整理')
+      setError(words.current.errLoad)
     }
   }, [])
 
@@ -134,14 +139,14 @@ export function useLedger() {
     (
       event: LedgerEvent,
       save: (backend: LedgerBackend) => Promise<void>,
-      failText = '剛剛那筆沒存成功，請再試一次'
+      failText?: string
     ) => {
       const backend = backendRef.current
       if (!backend) return
       setError(null)
       setData(current => applyEvent(current, event))
       save(backend).catch(() => {
-        setError(failText)
+        setError(failText ?? words.current.errSave)
         reload()
       })
     },
@@ -200,7 +205,7 @@ export function useLedger() {
       commit(
         { type: 'person-delete', id },
         b => b.removePerson(id),
-        '沒有刪成功：可能剛好有人把帳記到這個人，請再看一次'
+        words.current.errDeletePerson
       )
     },
     [commit, usedPersonIds]
@@ -258,13 +263,13 @@ export function useLedger() {
           id
         })
       )
-      showNotice(`已刪除「${expense.title}」`, entry)
+      showNotice(words.current.noticeDeleted(expense.title), entry)
       backend
         .addTrash(entry)
         .then(() => backend.removeExpense(id))
         .catch(() => {
           dismissNotice()
-          setError('剛剛沒有刪成功，帳都還在，請再試一次')
+          setError(words.current.errDeleteExpense)
           reload()
         })
     },
@@ -296,14 +301,14 @@ export function useLedger() {
         await backend.restorePeople(missing)
         await backend.saveExpense(expense)
         await backend.removeTrash(entry.id)
-        const names = missing.map(person => person.name).join('、')
         showNotice(
-          missing.length > 0
-            ? `「${expense.title}」回來了，${names} 也一起放回名單`
-            : `「${expense.title}」回來了`
+          words.current.noticeExpenseBack(
+            expense.title,
+            missing.map(person => person.name)
+          )
         )
       } catch {
-        setError('沒有復原成功，請再按一次「復原」')
+        setError(words.current.errRestore)
         reload()
       } finally {
         setRestoringIds(ids => ids.filter(id => id !== entry.id))

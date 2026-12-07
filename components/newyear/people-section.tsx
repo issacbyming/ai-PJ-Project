@@ -4,12 +4,14 @@ import * as React from 'react'
 import { cn } from '@/lib/utils'
 import type { Person } from '@/lib/newyear/ledger-types'
 import type { Ledger } from '@/lib/newyear/use-ledger'
+import { useLang } from './lang'
 import { FOCUS } from './styles'
 
 const NAME_MAX = 20
 
 /** 「一起分帳的人」：人名標籤、加人、點人名改名或刪除 */
 export function PeopleSection({ ledger }: { ledger: Ledger }) {
+  const { t } = useLang()
   // 'new'：正在加人；人的 id：正在改這個人；null：都收起來
   const [open, setOpen] = React.useState<string | null>(null)
   const editing = ledger.people.find(person => person.id === open) ?? null
@@ -17,10 +19,10 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
   return (
     <section id="people" aria-labelledby="people-heading" className="scroll-mt-4 pb-8">
       <h2 id="people-heading" className="text-[22px] font-extrabold leading-[30px]">
-        一起分帳的人
+        {t.peopleHeading}
       </h2>
       <p className="mb-3 mt-1 text-sm leading-[22px] text-[#4A6353]">
-        一個人，或一家人一起算都可以；每個名字算一份。點名字可以改名或刪除。
+        {t.peopleHint}
       </p>
 
       <div className="flex flex-wrap gap-2">
@@ -50,7 +52,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
               FOCUS
             )}
           >
-            ＋ 加人
+            {t.addPerson}
           </button>
         )}
       </div>
@@ -60,7 +62,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
           <NameForm
             key="new"
             initial=""
-            submitLabel="加進來"
+            submitLabel={t.addIn}
             existing={ledger.people}
             onSubmit={name => {
               ledger.addPerson(name)
@@ -77,7 +79,7 @@ export function PeopleSection({ ledger }: { ledger: Ledger }) {
           <NameForm
             key={editing.id}
             initial={editing.name}
-            submitLabel="儲存"
+            submitLabel={t.save}
             existing={ledger.people.filter(person => person.id !== editing.id)}
             onSubmit={name => {
               if (name !== editing.name) ledger.renamePerson(editing, name)
@@ -110,24 +112,25 @@ function DeletePerson({
   used: boolean
   onDelete: () => void
 }) {
+  const { t } = useLang()
   return (
     <div className="flex flex-wrap items-center gap-x-2">
       <button
         type="button"
         disabled={used}
         onClick={() => {
-          if (window.confirm(`把「${person.name}」從分帳的人裡刪掉？`)) onDelete()
+          if (window.confirm(t.confirmDeletePerson(person.name))) onDelete()
         }}
         className={cn(
           '-ml-1 h-11 whitespace-nowrap rounded-[10px] px-2 text-[15px] text-[#A32018] disabled:text-[#9AA89E]',
           FOCUS
         )}
       >
-        刪除這個人
+        {t.deletePerson}
       </button>
       {used && (
         <span className="text-[13px] leading-5 text-[#5D7566]">
-          有帳記到這個人，不能刪
+          {t.personUsed}
         </span>
       )}
     </div>
@@ -155,6 +158,7 @@ function NameForm({
   keepOpen,
   extra
 }: NameFormProps) {
+  const { t } = useLang()
   const [name, setName] = React.useState(initial)
   const [problem, setProblem] = React.useState<string | null>(null)
   const inputRef = React.useRef<HTMLInputElement>(null)
@@ -167,12 +171,12 @@ function NameForm({
         event.preventDefault()
         const trimmed = name.trim()
         if (!trimmed) {
-          setProblem('先寫名字')
+          setProblem(t.needName)
           inputRef.current?.focus()
           return
         }
         if (existing.some(person => person.name === trimmed)) {
-          setProblem(`已經有「${trimmed}」了，換個寫法才分得出來`)
+          setProblem(t.nameTaken(trimmed))
           inputRef.current?.focus()
           return
         }
@@ -187,7 +191,7 @@ function NameForm({
       className="flex flex-col gap-2 rounded-[14px] border-2 border-[#1F7A4D] bg-white p-3.5 text-[#12301F]"
     >
       <label htmlFor={inputId} className="sr-only">
-        名字
+        {t.nameLabel}
       </label>
       <input
         ref={inputRef}
@@ -196,7 +200,7 @@ function NameForm({
         autoFocus
         autoComplete="off"
         maxLength={NAME_MAX}
-        placeholder="名字，也可以寫一家，例如：成/寧"
+        placeholder={t.namePlaceholder}
         value={name}
         aria-invalid={!!problem}
         aria-describedby={problem ? hintId : undefined}
@@ -226,7 +230,7 @@ function NameForm({
               FOCUS
             )}
           >
-            {keepOpen ? '收起' : '取消'}
+            {keepOpen ? t.close : t.cancel}
           </button>
           <button
             type="submit"

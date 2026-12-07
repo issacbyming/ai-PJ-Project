@@ -2,10 +2,12 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { formatNT, perPerson } from '@/lib/newyear/ledger-math'
+import { perPerson } from '@/lib/newyear/ledger-math'
 import type { Person } from '@/lib/newyear/ledger-types'
 import type { ExpenseDraft } from '@/lib/newyear/use-ledger'
 import { useRevealOnMount } from './item-form'
+import { useLang } from './lang'
+import { LimitHint } from './limit-hint'
 import { FOCUS } from './styles'
 
 const FIELD =
@@ -35,6 +37,7 @@ export function ExpenseForm({
   onSubmit,
   onCancel
 }: ExpenseFormProps) {
+  const { t } = useLang()
   const known = new Set(people.map(person => person.id))
   const [title, setTitle] = React.useState(initial?.title ?? '')
   const [amount, setAmount] = React.useState(
@@ -77,14 +80,15 @@ export function ExpenseForm({
 
   const check = (): Partial<Record<Field, string>> => {
     const next: Partial<Record<Field, string>> = {}
-    if (!title.trim()) next.title = '先寫這筆花在什麼'
-    if (amount === '') next.amount = '先寫金額'
+    if (!title.trim()) next.title = t.needTitle
+    if (amount === '') next.amount = t.needAmount
     else if (!amountOk)
-      next.amount = `金額要在 ${formatNT(EXPENSE_LIMITS.minAmount)} 到 ${formatNT(
-        EXPENSE_LIMITS.maxAmount
-      )} 之間`
-    if (!payerId || !known.has(payerId)) next.payer = '選一位付錢的人'
-    if (selectedSplit.length === 0) next.split = '至少選一個要分的人'
+      next.amount = t.amountRange(
+        t.money(EXPENSE_LIMITS.minAmount),
+        t.money(EXPENSE_LIMITS.maxAmount)
+      )
+    if (!payerId || !known.has(payerId)) next.payer = t.needPayer
+    if (selectedSplit.length === 0) next.split = t.needSplit
     return next
   }
 
@@ -131,7 +135,7 @@ export function ExpenseForm({
     >
       <div className="flex flex-col gap-1.5">
         <label htmlFor={ids.title} className="text-[15px] font-bold">
-          花在什麼
+          {t.spentOn}
         </label>
         <input
           ref={titleRef}
@@ -140,7 +144,7 @@ export function ExpenseForm({
           autoFocus={!initial}
           autoComplete="off"
           maxLength={EXPENSE_LIMITS.title}
-          placeholder="例如：烤肉的肉、高鐵票"
+          placeholder={t.spentOnPlaceholder}
           value={title}
           aria-invalid={!!problems.title}
           aria-describedby={problems.title ? ids.titleHint : undefined}
@@ -155,11 +159,12 @@ export function ExpenseForm({
           )}
         />
         <Problem id={ids.titleHint} text={problems.title} />
+        <LimitHint value={title} max={EXPENSE_LIMITS.title} />
       </div>
 
       <div className="flex flex-col gap-1.5">
         <label htmlFor={ids.amount} className="text-[15px] font-bold">
-          金額
+          {t.amount}
         </label>
         <div className="relative">
           <span
@@ -200,15 +205,15 @@ export function ExpenseForm({
         <Problem id={ids.amountHint} text={problems.amount} />
         {amount.includes('.') && !problems.amount && (
           <p className="text-sm leading-[22px] text-[#4A6353]">
-            只記整數，小數點後面的不算
-            {amountOk ? `（記成 ${formatNT(amountNumber)}）` : ''}
+            {t.wholeOnly}
+            {amountOk ? t.recordedAs(t.money(amountNumber)) : ''}
           </p>
         )}
       </div>
 
       <div className="flex flex-col gap-1.5">
         <p id={ids.payer} className="text-[15px] font-bold">
-          誰付的
+          {t.whoPaid}
         </p>
         <div
           ref={payerRef}
@@ -236,7 +241,7 @@ export function ExpenseForm({
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           <p id={ids.split} className="text-[15px] font-bold">
-            誰要分
+            {t.whoSplits}
           </p>
           <button
             type="button"
@@ -249,7 +254,7 @@ export function ExpenseForm({
               FOCUS
             )}
           >
-            {allSelected ? '全部取消' : '全部選'}
+            {allSelected ? t.selectNone : t.selectAll}
           </button>
         </div>
         <div
@@ -274,10 +279,11 @@ export function ExpenseForm({
         {amountOk && selectedSplit.length > 0 && (
           <p aria-live="polite" className="text-sm leading-[22px] text-[#4A6353]">
             {selectedSplit.length === 1
-              ? `全部由「${selectedSplit[0].name}」負擔 ${formatNT(amountNumber)}`
-              : `分成 ${selectedSplit.length} 份，每份約 ${formatNT(
-                  perPerson(amountNumber, selectedSplit.length)
-                )}`}
+              ? t.allOnOne(selectedSplit[0].name, t.money(amountNumber))
+              : t.splitEach(
+                  selectedSplit.length,
+                  t.money(perPerson(amountNumber, selectedSplit.length))
+                )}
           </p>
         )}
       </div>
@@ -291,7 +297,7 @@ export function ExpenseForm({
             FOCUS
           )}
         >
-          取消
+          {t.cancel}
         </button>
         <button
           type="submit"

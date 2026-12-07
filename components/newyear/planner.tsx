@@ -2,10 +2,12 @@
 
 import * as React from 'react'
 import { cn } from '@/lib/utils'
-import { DAYS, TRIP } from '@/lib/newyear/config'
+import { DAYS } from '@/lib/newyear/config'
+import type { Dict } from '@/lib/newyear/i18n'
 import type { DayId, TrashEntry } from '@/lib/newyear/types'
 import { usePlanner, type Planner as PlannerState } from '@/lib/newyear/use-planner'
 import { Fireworks } from './fireworks'
+import { useDocumentTitle, useLang } from './lang'
 import { NoticeBar } from './notice-bar'
 import { Pocket } from './pocket'
 import { RecentlyDeleted, type DeletedRow } from './recently-deleted'
@@ -15,6 +17,8 @@ import { COLUMN, TripHeader } from './trip-header'
 
 export function Planner() {
   const planner = usePlanner()
+  const { t } = useLang()
+  useDocumentTitle(t.docTitlePlan)
   const [open, setOpenPanel] = React.useState<OpenPanel>(null)
   const [pocketExpanded, setPocketExpanded] = React.useState(false)
 
@@ -34,15 +38,15 @@ export function Planner() {
       <div className="bg-[#0C1030] pt-7 text-[#F4F2FF]">
         <TripHeader
           current="plan"
-          subtitle={`${TRIP.range} · 點任何一項就能按讚、留言或修改，不用登入`}
+          subtitle={t.planSubtitle}
         >
           {planner.ready && planner.mode === 'local' && (
             <p className="mt-4 rounded-xl border border-[#FFC857] px-3.5 py-2.5 text-[13px] leading-5 text-[#FFC857]">
-              目前是單機試用：資料只存在這台裝置，別人還看不到你的編輯。
+              {t.localMode}
             </p>
           )}
 
-          <nav aria-label="跳到哪一天" className="mt-4 flex gap-2">
+          <nav aria-label={t.dayJump} className="mt-4 flex gap-2">
             <a
               href={`#${DAYS[1].anchor}`}
               className={cn(
@@ -50,7 +54,7 @@ export function Planner() {
                 FOCUS
               )}
             >
-              {DAYS[1].nav}
+              {t.days[1].nav}
             </a>
             <a
               href={`#${DAYS[2].anchor}`}
@@ -59,7 +63,7 @@ export function Planner() {
                 FOCUS
               )}
             >
-              {DAYS[2].nav}
+              {t.days[2].nav}
             </a>
           </nav>
         </TripHeader>
@@ -74,13 +78,13 @@ export function Planner() {
       <div className={cn(COLUMN, 'pt-7 text-[#12301F]')}>
         <DaySection day={2} tone="day" planner={planner} open={open} setOpen={setOpen} />
         <RecentlyDeleted
-          rows={planner.trash.map(entry => toDeletedRow(entry, planner))}
+          rows={planner.trash.map(entry => toDeletedRow(entry, planner, t))}
           restoringIds={planner.restoringIds}
           onRestore={id => {
             const entry = planner.trash.find(t => t.id === id)
             if (entry) planner.restoreTrash(entry).then(() => reveal(entry))
           }}
-          what="刪掉的卡片和時段"
+          what={t.deletedWhatPlan}
         />
       </div>
 
@@ -122,7 +126,7 @@ export function Planner() {
             onClick={planner.dismissError}
             className={cn('h-11 shrink-0 rounded-lg px-3 font-bold', FOCUS)}
           >
-            知道了
+            {t.gotIt}
           </button>
         </div>
       )}
@@ -140,18 +144,19 @@ interface DaySectionProps {
 
 function DaySection({ day, tone, planner, open, setOpen }: DaySectionProps) {
   const t = TONE[tone]
+  const { t: words } = useLang()
   const slots = planner.slotsByDay[day]
   const addingSlot = open?.type === 'new-slot' && open.day === day
 
   return (
     <section id={DAYS[day].anchor} className="scroll-mt-4">
-      <p className={cn('text-[13px] leading-5', t.sub)}>{DAYS[day].date}</p>
+      <p className={cn('text-[13px] leading-5', t.sub)}>{words.days[day].date}</p>
       <h2 className="mb-3 text-[22px] font-extrabold leading-[30px]">
-        {DAYS[day].heading}
+        {words.days[day].heading}
       </h2>
 
       {!planner.ready ? (
-        <p className={cn('pb-8 text-sm', t.sub)}>載入中…</p>
+        <p className={cn('pb-8 text-sm', t.sub)}>{words.loading}</p>
       ) : (
         <>
           {slots.map((slot, index) => (
@@ -172,7 +177,7 @@ function DaySection({ day, tone, planner, open, setOpen }: DaySectionProps) {
             {addingSlot ? (
               <SlotNameForm
                 initial=""
-                submitLabel="新增時段"
+                submitLabel={words.addSlot}
                 onSubmit={name => {
                   planner.addSlot(day, name)
                   setOpen(null)
@@ -185,7 +190,7 @@ function DaySection({ day, tone, planner, open, setOpen }: DaySectionProps) {
                 onClick={() => setOpen({ type: 'new-slot', day })}
                 className={cn('h-11 rounded-xl px-1 text-sm underline underline-offset-4', t.sub, FOCUS)}
               >
-                ＋ 新增時段
+                {words.addSlotButton}
               </button>
             )}
           </div>
@@ -216,7 +221,11 @@ function reveal(entry: TrashEntry) {
 }
 
 /** 「最近刪除」列表上要顯示的字：是什麼、原本在哪裡 */
-function toDeletedRow(entry: TrashEntry, planner: PlannerState): DeletedRow {
+function toDeletedRow(
+  entry: TrashEntry,
+  planner: PlannerState,
+  t: Dict
+): DeletedRow {
   const base = {
     id: entry.id,
     label: entry.label,
@@ -226,8 +235,8 @@ function toDeletedRow(entry: TrashEntry, planner: PlannerState): DeletedRow {
   if (entry.kind === 'item') {
     const { comments, reactions } = entry.payload
     const extra = [
-      comments.length > 0 ? `${comments.length} 則留言` : '',
-      reactions.length > 0 ? `${reactions.length} 個表情` : ''
+      comments.length > 0 ? t.nComments(comments.length) : '',
+      reactions.length > 0 ? t.nReactions(reactions.length) : ''
     ].filter(Boolean)
     const slotId = entry.payload.item.slotId
     const allSlots = [...planner.slotsByDay[1], ...planner.slotsByDay[2]]
@@ -238,27 +247,27 @@ function toDeletedRow(entry: TrashEntry, planner: PlannerState): DeletedRow {
           t.kind === 'slot' && t.payload.slot.id === slotId
       )?.payload.slot
     const place = !slotId
-      ? '原本在口袋'
+      ? t.wasInPocket
       : home
-      ? `原本在 ${DAYS[home.day].short}・${home.name}`
-      : '原本的時段已刪除'
+      ? t.wasIn(t.days[home.day].short, home.name)
+      : t.homeGone
     return {
       ...base,
-      kindLabel: '卡片',
-      detail: [place, extra.length > 0 ? `連同 ${extra.join('、')}` : '']
+      kindLabel: t.kindCard,
+      detail: [place, extra.length > 0 ? t.together(extra) : '']
         .filter(Boolean)
-        .join('・')
+        .join(t.sep)
     }
   }
   const { slot, itemIds } = entry.payload
   return {
     ...base,
-    kindLabel: '時段',
+    kindLabel: t.kindSlot,
     detail: [
-      `在 ${DAYS[slot.day].short}`,
-      itemIds.length > 0 ? `刪的時候裡面有 ${itemIds.length} 樣東西` : ''
+      t.inDay(t.days[slot.day].short),
+      itemIds.length > 0 ? t.hadItems(itemIds.length) : ''
     ]
       .filter(Boolean)
-      .join('・')
+      .join(t.sep)
   }
 }

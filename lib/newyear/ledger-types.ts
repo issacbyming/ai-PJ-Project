@@ -1,4 +1,4 @@
-/** 一起分帳的人：一筆可以是一個人，也可以是一家（例如「成/寧」） */
+/** 一起分帳的人：一個名字就是一個人，按人頭分（Rax 2026-12-06） */
 export interface Person {
   id: string
   name: string
