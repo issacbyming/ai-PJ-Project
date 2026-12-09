@@ -8,11 +8,15 @@
 - 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
 - 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`。
-- 畫面上的字都在 `lib/newyear/i18n.ts`，中文（zh）與法文（fr）兩份（Rax 2026-12-06 要給說法文的親友用）。新加或改一句字，兩份都要改；少一份 type-check 會失敗。使用者打的內容不翻。頁首的鈕切換語言，記在這支手機；`?lang=fr` 的連結打開就是法文。
+- 畫面上的字都在 `lib/newyear/i18n.ts`，中文（zh）與法文（fr）兩份（Rax 2026-12-06 要給說法文的親友用）。新加或改一句字，兩份都要改；少一份 type-check 會失敗。頁首的鈕切換語言，記在這支手機；`?lang=fr` 的連結打開就是法文。
+- 使用者打的內容（卡片標題、時段名稱、留言、支出名稱）由 AI 自動翻譯（Rax 2026-12-09「新增或修改時由 AI 自動翻譯、存進資料庫、雙向」）：譯文當主文字、下面一行小字附原文；人名、「最近刪除」、編輯表單維持原文。
+  - 表 `ny_translations`（主鍵 kind＋ref_id，`source` 是翻譯當下的原文，和現在的字不同就算過期、會重翻）；路由 `app/api/newyear/translate/route.ts` 只收 `{refs:[{kind,id}]}`、原文自己從資料庫讀；邏輯在 `lib/newyear/translate-core.ts`，測試 `node scripts/newyear-translate-test.mjs`。
+  - 每日上限：過去 24 小時 600 筆，超過回 429。函式時間上限 60 秒寫在 `vercel.json`（這版 Next 不認 `export const maxDuration`）。
+  - 需要 Vercel 的伺服器端環境變數 `ANTHROPIC_API_KEY`（可選 `NY_TRANSLATE_MODEL`）；沒設定就回 503、網站照常只是不翻。本機模式（沒有 Supabase）不翻譯。
 
 ## 資料庫
 - 借用 Vercel 上的 Supabase「ai-service-live-feedback」（Rax「AI 時代服務思考」課的現場回饋工具在用）。環境變數由 Vercel 的 Storage 連線自動帶入，不用手動設。
-- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務），由 `supabase/migrations/` 依檔名順序建立。
+- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務）、`ny_translations`（自動翻譯），由 `supabase/migrations/` 依檔名順序建立。
 - 那個資料庫原有的表（sessions、responses、speaker_state、analysis_runs、rate_hits）全部開 RLS、沒有任何開放規則，公開金鑰讀不到。**不要動它們、不要替它們加 policy。**
 - 免費方案約 7 天沒人用會暫停：到 Vercel → Storage → ai-service-live-feedback 按 Resume，資料不會不見。
 

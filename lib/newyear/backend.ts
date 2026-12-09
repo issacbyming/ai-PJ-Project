@@ -1,5 +1,11 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { DEFAULT_SLOTS, REACTIONS } from './config'
+import {
+  TRANSLATION_COLUMNS,
+  readLocalTranslations,
+  toTranslation,
+  type TranslationRow
+} from './translate'
 import type {
   Backend,
   Comment,
@@ -11,6 +17,7 @@ import type {
   ReactionKey,
   RemoteEvent,
   Slot,
+  Translation,
   TrashEntry
 } from './types'
 
@@ -119,6 +126,17 @@ interface TrashRow {
 /** 行程頁的「最近刪除」只管卡片與時段；帳務頁用自己的代號 */
 const PLANNER_TRASH_KINDS = ['item', 'slot']
 
+/** 行程頁要的翻譯：卡片標題、時段名稱、留言（支出名稱是帳務頁的） */
+const PLANNER_TRANSLATION_KINDS = ['item', 'slot', 'comment']
+
+const toPlannerTranslations = (rows: TranslationRow[]): Translation[] =>
+  rows
+    .map(toTranslation)
+    .filter(
+      (entry): entry is Translation =>
+        entry !== null && PLANNER_TRANSLATION_KINDS.includes(entry.kind)
+    )
+
 const isObject = (value: unknown): value is Record<string, any> =>
   typeof value === 'object' && value !== null
 
@@ -180,7 +198,7 @@ function createCloudBackend(client: CloudClient): Backend {
     mode: 'cloud',
 
     async load() {
-      const [slots, items, comments, reactions, trash] = await Promise.all([
+      const [slots, items, comments, reactions, trash, translations] = await Promise.all([
         client.from('ny_slots').select('id, day, name, sort'),
         client.from('ny_items').select('id, title, kind, who, slot_id, sort'),
         client
@@ -192,7 +210,11 @@ function createCloudBackend(client: CloudClient): Backend {
           .select('id, kind, label, who, payload, created_at')
           .in('kind', PLANNER_TRASH_KINDS)
           .order('created_at', { ascending: false })
-          .limit(50)
+          .limit(50),
+        client
+          .from('ny_translations')
+          .select(TRANSLATION_COLUMNS)
+          .in('kind', PLANNER_TRANSLATION_KINDS)
       ])
       check(slots.error)
       check(items.error)
@@ -205,6 +227,10 @@ function createCloudBackend(client: CloudClient): Backend {
           : (trash.data as TrashRow[])
               .map(toTrash)
               .filter((entry): entry is TrashEntry => entry !== null),
+        // 翻譯讀不到時（例如資料表還沒建）只顯示原文
+        translations: translations.error
+          ? []
+          : toPlannerTranslations(translations.data as TranslationRow[]),
         slots: (slots.data as SlotRow[]).map(toSlot),
         items: (items.data as ItemRow[]).map(toItem),
         comments: (comments.data as CommentRow[]).map(toComment),
@@ -293,6 +319,28 @@ function createCloudBackend(client: CloudClient): Backend {
             // 別的頁面（帳務）的刪除紀錄不管
             const entry = toTrash(payload.new as TrashRow)
             if (entry) onEvent({ type: 'trash-upsert', entry })
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ny_translations' },
+          payload => {
+            // 刪除時只拿得到主鍵（kind、ref_id），剛好夠用
+            const row = (
+              payload.eventType === 'DELETE' ? payload.old : payload.new
+            ) as TranslationRow
+            if (!row || !PLANNER_TRANSLATION_KINDS.includes(row.kind)) return
+            if (payload.eventType === 'DELETE') {
+              if (typeof row.ref_id !== 'string') return
+              onEvent({
+                type: 'translation-delete',
+                kind: row.kind as Translation['kind'],
+                refId: row.ref_id
+              })
+              return
+            }
+            const translation = toTranslation(row)
+            if (translation) onEvent({ type: 'translation-upsert', translation })
           }
         )
         .subscribe(status => {
@@ -415,7 +463,9 @@ function createLocalBackend(): Backend {
             items: parsed.items,
             comments: Array.isArray(parsed.comments) ? parsed.comments : [],
             reactions: Array.isArray(parsed.reactions) ? parsed.reactions : [],
-            trash: Array.isArray(parsed.trash) ? parsed.trash : []
+            trash: Array.isArray(parsed.trash) ? parsed.trash : [],
+            // 本機模式不翻譯，只讀資料裡本來就有的（舊資料沒有就是空的）
+            translations: readLocalTranslations(parsed.translations)
           }
         }
       }
@@ -427,7 +477,8 @@ function createLocalBackend(): Backend {
       items: [],
       comments: [],
       reactions: [],
-      trash: []
+      trash: [],
+      translations: []
     }
   }
 

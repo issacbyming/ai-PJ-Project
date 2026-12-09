@@ -9,6 +9,7 @@ import type { Planner } from '@/lib/newyear/use-planner'
 import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
 import { ItemForm } from './item-form'
 import { useLang } from './lang'
+import { OriginalText } from './original-text'
 import { FOCUS, KIND_CHIP, KIND_TAG } from './styles'
 import { LimitHint } from './limit-hint'
 
@@ -117,7 +118,9 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
               <ItemForm
                 key={editing.id}
                 initial={editing}
+                translated={planner.tr('item', editing.id, editing.title).original ? planner.tr('item', editing.id, editing.title).main : undefined}
                 slotsByDay={planner.slotsByDay}
+                slotLabel={s => planner.tr('slot', s.id, s.name).main}
                 showSlot
                 submitLabel={t.save}
                 onSubmit={draft => {
@@ -177,8 +180,12 @@ export function Pocket({ items, planner, expanded, setExpanded }: PocketProps) {
                       </span>
                       <span className="flex min-w-0 flex-col">
                         <span className="break-words text-sm">
-                          {item.title}
+                          {planner.tr('item', item.id, item.title).main}
                         </span>
+                        <OriginalText
+                          shown={planner.tr('item', item.id, item.title)}
+                          className="text-[#4F4741]"
+                        />
                         {/* 提議者與人數放在標題下一行，避免把標題擠窄 */}
                         <CardMeta
                           who={item.who}

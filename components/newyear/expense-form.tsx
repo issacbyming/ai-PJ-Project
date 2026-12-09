@@ -21,6 +21,8 @@ interface ExpenseFormProps {
   people: Person[]
   /** 編輯時預先填好；新增時是 null */
   initial: (ExpenseDraft & { id?: string }) | null
+  /** 這筆支出目前顯示的譯文 */
+  translated?: string
   /** 新增時「誰付的」預選這位（名字等於這支手機記住的名字），沒有就不預選 */
   defaultPayerId?: string
   submitLabel: string
@@ -32,6 +34,7 @@ interface ExpenseFormProps {
 export function ExpenseForm({
   people,
   initial,
+  translated,
   defaultPayerId,
   submitLabel,
   onSubmit,
@@ -160,6 +163,11 @@ export function ExpenseForm({
         />
         <Problem id={ids.titleHint} text={problems.title} />
         <LimitHint value={title} max={EXPENSE_LIMITS.title} />
+        {translated && (
+        <p className="break-words text-[13px] leading-5 text-[#5D7566]">
+          {t.editOriginalHint(translated)}
+        </p>
+      )}
       </div>
 
       <div className="flex flex-col gap-1.5">

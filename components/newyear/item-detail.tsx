@@ -8,6 +8,7 @@ import type { Comment, Item } from '@/lib/newyear/types'
 import type { Planner, ReactionSummary } from '@/lib/newyear/use-planner'
 import type { Dict } from '@/lib/newyear/i18n'
 import { useLang } from './lang'
+import { OriginalText } from './original-text'
 import { FOCUS, KIND_TAG } from './styles'
 
 const FIELD =
@@ -173,8 +174,12 @@ export function ItemDetail({
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="break-words text-base font-bold leading-6">
-            {item.title}
+            {planner.tr('item', item.id, item.title).main}
           </p>
+          <OriginalText
+            shown={planner.tr('item', item.id, item.title)}
+            className="text-[#4A6353]"
+          />
           {item.who && (
             <Proposer who={item.who} className="text-sm text-[#4A6353]" />
           )}
@@ -270,8 +275,12 @@ export function ItemDetail({
                     )}
                   </div>
                   <p className="whitespace-pre-wrap break-words">
-                    {comment.body}
+                    {planner.tr('comment', comment.id, comment.body).main}
                   </p>
+                  <OriginalText
+                    shown={planner.tr('comment', comment.id, comment.body)}
+                    className="mt-0.5 text-[#4A6353]"
+                  />
                 </li>
               )
             )}

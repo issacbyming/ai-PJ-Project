@@ -9,6 +9,7 @@ import type { Planner } from '@/lib/newyear/use-planner'
 import { CardMeta, ItemDetail, confirmRemoveItem } from './item-detail'
 import { ItemForm, useRevealOnMount } from './item-form'
 import { useLang } from './lang'
+import { OriginalText } from './original-text'
 import { FOCUS, KIND_TAG, TONE, type Tone } from './styles'
 
 /** 整頁同一時間只會打開一個表單 */
@@ -45,6 +46,8 @@ export function SlotSection({
   const { t: words } = useLang()
   const editingSlot = open?.type === 'slot' && open.slotId === slot.id
   const adding = open?.type === 'add' && open.slotId === slot.id
+  // 時段名稱有譯文時顯示譯文，原文放下面一行；沒有時和原本一模一樣
+  const slotName = planner.tr('slot', slot.id, slot.name)
 
   return (
     <section data-slot-id={slot.id} className="flex gap-3 rounded-xl">
@@ -57,6 +60,7 @@ export function SlotSection({
         {editingSlot ? (
           <SlotNameForm
             initial={slot.name}
+            translated={slotName.original ? slotName.main : undefined}
             submitLabel={words.save}
             onSubmit={name => {
               planner.renameSlot(slot, name)
@@ -85,7 +89,7 @@ export function SlotSection({
             }
             onDelete={() => {
               const message =
-                words.confirmDeleteSlot(slot.name, items.length) +
+                words.confirmDeleteSlot(slotName.main, items.length) +
                 words.recoverHint
               if (window.confirm(message)) {
                 planner.removeSlot(slot.id)
@@ -94,11 +98,24 @@ export function SlotSection({
             }}
           />
         ) : (
-          <div className="flex h-11 items-center justify-between">
-            <h3 className="text-[17px] font-bold">{slot.name}</h3>
+          <div
+            className={
+              slotName.original
+                ? 'flex min-h-[44px] items-center justify-between gap-2 py-1'
+                : 'flex h-11 items-center justify-between'
+            }
+          >
+            {slotName.original ? (
+              <div className="min-w-0 flex-1">
+                <h3 className="break-words text-[17px] font-bold">{slotName.main}</h3>
+                <OriginalText shown={slotName} className={t.sub} />
+              </div>
+            ) : (
+              <h3 className="text-[17px] font-bold">{slot.name}</h3>
+            )}
             <button
               type="button"
-              aria-label={words.slotEditAria(slot.name)}
+              aria-label={words.slotEditAria(slotName.main)}
               onClick={() => setOpen({ type: 'slot', slotId: slot.id })}
               className={cn(
                 '-mr-2 flex h-11 w-11 items-center justify-center rounded-full',
@@ -117,7 +134,9 @@ export function SlotSection({
               <ItemForm
                 key={item.id}
                 initial={item}
+                translated={planner.tr('item', item.id, item.title).original ? planner.tr('item', item.id, item.title).main : undefined}
                 slotsByDay={planner.slotsByDay}
+                slotLabel={s => planner.tr('slot', s.id, s.name).main}
                 showSlot
                 submitLabel={words.save}
                 onSubmit={draft => {
@@ -165,7 +184,13 @@ export function SlotSection({
                   {words.kinds[item.kind].label}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words text-[15px]">{item.title}</span>
+                  <span className="break-words text-[15px]">
+                    {planner.tr('item', item.id, item.title).main}
+                  </span>
+                  <OriginalText
+                    shown={planner.tr('item', item.id, item.title)}
+                    className={t.sub}
+                  />
                   <CardMeta
                     who={item.who}
                     reactions={planner.reactionsFor(item.id)}
@@ -187,7 +212,8 @@ export function SlotSection({
                 slotId: slot.id
               }}
               slotsByDay={planner.slotsByDay}
-              submitLabel={words.addTo(slot.name)}
+                slotLabel={s => planner.tr('slot', s.id, s.name).main}
+              submitLabel={words.addTo(slotName.main)}
               onSubmit={draft => {
                 planner.addItem(draft)
                 setOpen(null)
@@ -199,12 +225,12 @@ export function SlotSection({
               type="button"
               onClick={() => setOpen({ type: 'add', slotId: slot.id })}
               className={cn(
-                'h-11 rounded-xl border border-dashed text-sm',
+                'min-h-[44px] rounded-xl border border-dashed px-3 py-2 text-sm [overflow-wrap:anywhere]',
                 t.dashed,
                 FOCUS
               )}
             >
-              {words.addInSlot(slot.name)}
+              {words.addInSlot(slotName.main)}
             </button>
           )}
         </div>
@@ -218,6 +244,7 @@ const SLOT_ACTION =
 
 interface SlotNameFormProps {
   initial: string
+  translated?: string
   submitLabel: string
   onSubmit: (name: string) => void
   onCancel: () => void
@@ -229,6 +256,7 @@ interface SlotNameFormProps {
 /** 新增時段、或改時段名稱用的小表單 */
 export function SlotNameForm({
   initial,
+  translated,
   submitLabel,
   onSubmit,
   onCancel,
@@ -267,6 +295,11 @@ export function SlotNameForm({
           FOCUS
         )}
       />
+      {translated && (
+        <p className="break-words text-[13px] leading-5 text-[#5D7566]">
+          {t.editOriginalHint(translated)}
+        </p>
+      )}
       {extra && <div className="flex flex-wrap gap-x-1">{extra}</div>}
       <div className="flex flex-wrap items-center gap-2">
         {onDelete && (

@@ -1,4 +1,11 @@
 import { getCloudClient, type CloudClient } from './backend'
+import {
+  TRANSLATION_COLUMNS,
+  readLocalTranslations,
+  toTranslation,
+  type TranslationRow
+} from './translate'
+import type { Translation } from './types'
 import type {
   Expense,
   ExpenseTrashEntry,
@@ -114,7 +121,7 @@ function createCloudLedger(client: CloudClient): LedgerBackend {
     mode: 'cloud',
 
     async load() {
-      const [people, expenses, trash] = await Promise.all([
+      const [people, expenses, trash, translations] = await Promise.all([
         client.from('ny_people').select('id, name, sort, created_at'),
         client
           .from('ny_expenses')
@@ -124,7 +131,11 @@ function createCloudLedger(client: CloudClient): LedgerBackend {
           .select('id, kind, label, who, payload, created_at')
           .eq('kind', 'expense')
           .order('created_at', { ascending: false })
-          .limit(50)
+          .limit(50),
+        client
+          .from('ny_translations')
+          .select(TRANSLATION_COLUMNS)
+          .eq('kind', 'expense')
       ])
       check(people.error)
       check(expenses.error)
@@ -136,7 +147,16 @@ function createCloudLedger(client: CloudClient): LedgerBackend {
           ? []
           : (trash.data as TrashRow[])
               .map(toTrash)
-              .filter((entry): entry is ExpenseTrashEntry => entry !== null)
+              .filter((entry): entry is ExpenseTrashEntry => entry !== null),
+        // 翻譯讀不到時（例如資料表還沒建）只顯示原文
+        translations: translations.error
+          ? []
+          : (translations.data as TranslationRow[])
+              .map(toTranslation)
+              .filter(
+                (entry): entry is Translation =>
+                  entry !== null && entry.kind === 'expense'
+              )
       }
     },
 
@@ -187,6 +207,24 @@ function createCloudLedger(client: CloudClient): LedgerBackend {
             // 行程頁的刪除紀錄（卡片、時段）不管
             const entry = toTrash(payload.new as TrashRow)
             if (entry) onEvent({ type: 'trash-upsert', entry })
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'ny_translations' },
+          payload => {
+            // 只管支出名稱；刪除時只拿得到主鍵（kind、ref_id），剛好夠用
+            const row = (
+              payload.eventType === 'DELETE' ? payload.old : payload.new
+            ) as TranslationRow
+            if (!row || row.kind !== 'expense') return
+            if (payload.eventType === 'DELETE') {
+              if (typeof row.ref_id !== 'string') return
+              onEvent({ type: 'translation-delete', kind: 'expense', refId: row.ref_id })
+              return
+            }
+            const translation = toTranslation(row)
+            if (translation) onEvent({ type: 'translation-upsert', translation })
           }
         )
         .subscribe(status => {
@@ -260,13 +298,15 @@ function createLocalLedger(): LedgerBackend {
         return {
           people: Array.isArray(parsed.people) ? parsed.people : [],
           expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
-          trash: Array.isArray(parsed.trash) ? parsed.trash : []
+          trash: Array.isArray(parsed.trash) ? parsed.trash : [],
+          // 本機模式不翻譯，只讀資料裡本來就有的（舊資料沒有就是空的）
+          translations: readLocalTranslations(parsed.translations)
         }
       }
     } catch {
       // 讀不到就當作第一次使用
     }
-    return { people: [], expenses: [], trash: [] }
+    return { people: [], expenses: [], trash: [], translations: [] }
   }
 
   const write = (data: LedgerData) => {

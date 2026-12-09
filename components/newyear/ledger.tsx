@@ -9,6 +9,7 @@ import { useLedger, type Ledger as LedgerState } from '@/lib/newyear/use-ledger'
 import { ExpenseForm } from './expense-form'
 import { useDocumentTitle, useLang } from './lang'
 import { NoticeBar } from './notice-bar'
+import { OriginalText } from './original-text'
 import { PeopleSection } from './people-section'
 import { RecentlyDeleted, type DeletedRow } from './recently-deleted'
 import { FOCUS } from './styles'
@@ -322,6 +323,7 @@ function ExpenseList({
               <ExpenseForm
                 people={ledger.people}
                 initial={expense}
+                translated={ledger.tr('expense', expense.id, expense.title).original ? ledger.tr('expense', expense.id, expense.title).main : undefined}
                 submitLabel={t.save}
                 onSubmit={draft => {
                   ledger.updateExpense(expense, draft)
@@ -365,8 +367,12 @@ function ExpenseList({
               >
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="break-words text-[15px] font-bold leading-[22px]">
-                    {expense.title}
+                    {ledger.tr('expense', expense.id, expense.title).main}
                   </span>
+                  <OriginalText
+                    shown={ledger.tr('expense', expense.id, expense.title)}
+                    className="text-[#5D7566]"
+                  />
                   <span className="text-[13px] leading-5 text-[#5D7566]">
                     {summary(expense, ledger.people, nameOf, t)}
                   </span>
@@ -438,9 +444,15 @@ function ExpenseDetail({
       className="flex scroll-mt-4 flex-col gap-3 rounded-[14px] border-2 border-[#1F7A4D] bg-white p-3.5 text-[#12301F] outline-none"
     >
       <div className="flex items-start gap-3">
-        <p className="min-w-0 flex-1 break-words text-base font-bold leading-6">
-          {expense.title}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p className="break-words text-base font-bold leading-6">
+            {ledger.tr('expense', expense.id, expense.title).main}
+          </p>
+          <OriginalText
+            shown={ledger.tr('expense', expense.id, expense.title)}
+            className="text-[#5D7566]"
+          />
+        </div>
         <p className="shrink-0 whitespace-nowrap text-base font-extrabold tabular-nums leading-6">
           {t.money(expense.amount)}
         </p>

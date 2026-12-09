@@ -1,3 +1,5 @@
+import type { Translation, TranslationKind } from './types'
+
 /** 一起分帳的人：一個名字就是一個人，按人頭分（Rax 2026-12-06） */
 export interface Person {
   id: string
@@ -35,6 +37,8 @@ export interface LedgerData {
   expenses: Expense[]
   /** 新的在前 */
   trash: ExpenseTrashEntry[]
+  /** 支出名稱的翻譯 */
+  translations: Translation[]
 }
 
 export type LedgerEvent =
@@ -45,6 +49,8 @@ export type LedgerEvent =
   | { type: 'expense-delete'; id: string }
   | { type: 'trash-upsert'; entry: ExpenseTrashEntry }
   | { type: 'trash-delete'; id: string }
+  | { type: 'translation-upsert'; translation: Translation }
+  | { type: 'translation-delete'; kind: TranslationKind; refId: string }
 
 export interface LedgerBackend {
   /** cloud：大家共用；local：只存在這台裝置的瀏覽器 */
