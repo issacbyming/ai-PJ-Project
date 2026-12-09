@@ -61,6 +61,23 @@ export type TrashEntry =
       payload: { slot: Slot; itemIds: string[] }
     })
 
+/** 自動翻譯的是哪一種內容：卡片標題、時段名稱、留言、帳務的支出名稱 */
+export type TranslationKind = 'item' | 'slot' | 'comment' | 'expense'
+
+/**
+ * 一筆內容的翻譯（資料表 ny_translations）。source 是翻譯當下的原文：
+ * 和畫面上現在的字不一樣，就代表過期了，畫面改顯示原文、並請伺服器重翻
+ */
+export interface Translation {
+  kind: TranslationKind
+  refId: string
+  source: string
+  sourceLang: 'zh' | 'fr' | 'other'
+  /** 原文那個語言的欄位是 null */
+  zh: string | null
+  fr: string | null
+}
+
 export interface PlannerData {
   slots: Slot[]
   items: Item[]
@@ -68,6 +85,8 @@ export interface PlannerData {
   reactions: Reaction[]
   /** 卡片與時段的「最近刪除」，新的在前 */
   trash: TrashEntry[]
+  /** 卡片、時段、留言的翻譯 */
+  translations: Translation[]
 }
 
 export type RemoteEvent =
@@ -82,6 +101,8 @@ export type RemoteEvent =
   | { type: 'reaction-remove'; reaction: Reaction }
   | { type: 'trash-upsert'; entry: TrashEntry }
   | { type: 'trash-delete'; id: string }
+  | { type: 'translation-upsert'; translation: Translation }
+  | { type: 'translation-delete'; kind: TranslationKind; refId: string }
 
 export interface Backend {
   /** cloud：大家共用；local：只存在這台裝置的瀏覽器 */

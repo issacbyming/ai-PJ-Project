@@ -5,6 +5,13 @@ import { useLang } from '@/components/newyear/lang'
 import { getBackend } from './backend'
 import { REACTIONS } from './config'
 import { getClientId, getSavedName, newId } from './identity'
+import {
+  removeTranslation,
+  upsertTranslation,
+  useAutoTranslate,
+  useShown,
+  type TranslateWant
+} from './translate'
 import type {
   Backend,
   Comment,
@@ -103,6 +110,16 @@ function applyEvent(data: PlannerData, event: RemoteEvent): PlannerData {
       }
     case 'trash-delete':
       return { ...data, trash: data.trash.filter(t => t.id !== event.id) }
+    case 'translation-upsert':
+      return {
+        ...data,
+        translations: upsertTranslation(data.translations, event.translation)
+      }
+    case 'translation-delete':
+      return {
+        ...data,
+        translations: removeTranslation(data.translations, event.kind, event.refId)
+      }
     default:
       return data
   }
@@ -112,7 +129,7 @@ const bySort = (a: { sort: number }, b: { sort: number }) => a.sort - b.sort
 
 export function usePlanner() {
   // 提示與錯誤訊息用當下的語言；放在 ref 裡，換語言時不用重做這些函式
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const words = React.useRef(t)
   words.current = t
   const backendRef = React.useRef<Backend | null>(null)
@@ -121,7 +138,8 @@ export function usePlanner() {
     items: [],
     comments: [],
     reactions: [],
-    trash: []
+    trash: [],
+    translations: []
   })
   const [ready, setReady] = React.useState(false)
   const [mode, setMode] = React.useState<'cloud' | 'local'>('cloud')
@@ -523,9 +541,28 @@ export function usePlanner() {
     return map
   }, [data.items, data.slots])
 
+  /** 卡片標題、時段名稱、留言：有譯文就顯示譯文，原文放下面一行（見 translate.ts） */
+  const tr = useShown(data.translations, lang)
+
+  // 雲端模式下，沒有翻譯或原文改過的，請伺服器翻（本機模式不翻）
+  const wanted = React.useMemo<TranslateWant[]>(
+    () => [
+      ...data.slots.map(slot => ({ kind: 'slot' as const, id: slot.id, text: slot.name })),
+      ...data.items.map(item => ({ kind: 'item' as const, id: item.id, text: item.title })),
+      ...data.comments.map(comment => ({
+        kind: 'comment' as const,
+        id: comment.id,
+        text: comment.body
+      }))
+    ],
+    [data.comments, data.items, data.slots]
+  )
+  useAutoTranslate(ready && mode === 'cloud', wanted, data.translations)
+
   return {
     ready,
     mode,
+    tr,
     error,
     dismissError: () => setError(null),
     slotsByDay,

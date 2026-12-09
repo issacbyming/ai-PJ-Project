@@ -5,6 +5,13 @@ import { useLang } from '@/components/newyear/lang'
 import { getSavedName, newId } from './identity'
 import { getLedgerBackend } from './ledger-backend'
 import { settle } from './ledger-math'
+import {
+  removeTranslation,
+  upsertTranslation,
+  useAutoTranslate,
+  useShown,
+  type TranslateWant
+} from './translate'
 import type {
   Expense,
   ExpenseTrashEntry,
@@ -57,6 +64,16 @@ function applyEvent(data: LedgerData, event: LedgerEvent): LedgerData {
       }
     case 'trash-delete':
       return { ...data, trash: data.trash.filter(t => t.id !== event.id) }
+    case 'translation-upsert':
+      return {
+        ...data,
+        translations: upsertTranslation(data.translations, event.translation)
+      }
+    case 'translation-delete':
+      return {
+        ...data,
+        translations: removeTranslation(data.translations, event.kind, event.refId)
+      }
     default:
       return data
   }
@@ -67,14 +84,15 @@ const bySort = (a: Person, b: Person) =>
 
 export function useLedger() {
   // 提示與錯誤訊息用當下的語言；放在 ref 裡，換語言時不用重做這些函式
-  const { t } = useLang()
+  const { t, lang } = useLang()
   const words = React.useRef(t)
   words.current = t
   const backendRef = React.useRef<LedgerBackend | null>(null)
   const [data, setData] = React.useState<LedgerData>({
     people: [],
     expenses: [],
-    trash: []
+    trash: [],
+    translations: []
   })
   const [ready, setReady] = React.useState(false)
   const [mode, setMode] = React.useState<'cloud' | 'local'>('cloud')
@@ -317,9 +335,25 @@ export function useLedger() {
     [data.people, reload, restoringIds, showNotice]
   )
 
+  /** 支出名稱：有譯文就顯示譯文，原文放下面一行（見 translate.ts） */
+  const tr = useShown(data.translations, lang)
+
+  // 雲端模式下，沒有翻譯或名稱改過的支出，請伺服器翻（本機模式不翻）
+  const wanted = React.useMemo<TranslateWant[]>(
+    () =>
+      data.expenses.map(expense => ({
+        kind: 'expense' as const,
+        id: expense.id,
+        text: expense.title
+      })),
+    [data.expenses]
+  )
+  useAutoTranslate(ready && mode === 'cloud', wanted, data.translations)
+
   return {
     ready,
     mode,
+    tr,
     error,
     dismissError: () => setError(null),
     people,

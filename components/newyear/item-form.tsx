@@ -16,7 +16,11 @@ const FIELD =
 
 interface ItemFormProps {
   initial: ItemDraft
+  /** 這張卡片目前顯示的譯文；有的話在標題下面說明「這裡改的是原文」 */
+  translated?: string
   slotsByDay: Record<DayId, Slot[]>
+  /** 選單裡時段要顯示的名字（有譯文就給譯文）；沒給就用原文 */
+  slotLabel?: (slot: Slot) => string
   /** 顯示「排在哪個時段」的選單（編輯既有項目、或從口袋排時段時用） */
   showSlot?: boolean
   submitLabel: string
@@ -27,7 +31,9 @@ interface ItemFormProps {
 
 export function ItemForm({
   initial,
+  translated,
   slotsByDay,
+  slotLabel,
   showSlot = false,
   submitLabel,
   onSubmit,
@@ -74,6 +80,11 @@ export function ItemForm({
         className={cn(FIELD, FOCUS)}
       />
       <LimitHint value={draft.title} max={LIMITS.title} />
+      {translated && (
+        <p className="break-words text-[13px] leading-5 text-[#5D7566]">
+          {t.editOriginalHint(translated)}
+        </p>
+      )}
 
       <div role="group" aria-label={t.kindGroup} className="flex gap-1.5">
         {KIND_ORDER.map(kind => {
@@ -158,7 +169,7 @@ export function ItemForm({
               <optgroup key={day} label={t.days[day].heading}>
                 {slotsByDay[day].map(slot => (
                   <option key={slot.id} value={slot.id}>
-                    {slot.name}
+                    {slotLabel ? slotLabel(slot) : slot.name}
                   </option>
                 ))}
               </optgroup>

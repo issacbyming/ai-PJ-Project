@@ -86,6 +86,11 @@ const zh = {
   loading: '載入中…',
   localMode: '目前是單機試用：資料只存在這台裝置，別人還看不到你的編輯。',
   recoverHint: '\n\n刪錯了可以到頁面最下面的「最近刪除」按「復原」。',
+  /** 自動翻譯：譯文下面那一行原文前面，讀螢幕軟體才念的字 */
+  originalSr: '原文：',
+  /** 編輯有譯文的項目時，輸入框下面的說明 */
+  editOriginalHint: (translated: string) =>
+    `這裡改的是原文。存檔後，翻譯「${translated}」會自動更新。`,
 
   /* ---------- 頁首 ---------- */
   tabsLabel: '分頁',
@@ -355,6 +360,9 @@ const fr: Dict = {
   loading: 'Chargement…',
   localMode: `Mode essai${NB}: les données restent sur cet appareil, les autres ne voient pas encore tes modifications.`,
   recoverHint: `\n\nEn cas d’erreur, va tout en bas de la page dans ${q('Récemment supprimés')} et touche ${q('Restaurer')}.`,
+  originalSr: 'Texte original : ',
+  editOriginalHint: (translated: string) =>
+    `Tu modifies le texte original. La traduction ${q(translated)} se mettra à jour automatiquement.`,
 
   tabsLabel: 'Onglets',
   tabPlan: 'Programme',
