@@ -54,6 +54,10 @@ export function ExpenseForm({
       ? initial.splitIds.filter(id => known.has(id))
       : people.map(person => person.id)
   )
+  // 預設大家均分，只顯示一行；要挑人時才攤開名單
+  const [picking, setPicking] = React.useState(
+    () => !!initial && people.some(person => !initial.splitIds.includes(person.id))
+  )
   // 按過「記下來」之後，才把缺的欄位標出來
   const [problems, setProblems] = React.useState<Partial<Record<Field, string>>>({})
   const formRef = useRevealOnMount()
@@ -79,7 +83,9 @@ export function ExpenseForm({
     Number.isInteger(amountNumber) &&
     amountNumber >= EXPENSE_LIMITS.minAmount &&
     amountNumber <= EXPENSE_LIMITS.maxAmount
-  const selectedSplit = people.filter(person => splitIds.includes(person.id))
+  const selectedSplit = picking
+    ? people.filter(person => splitIds.includes(person.id))
+    : people
 
   const check = (): Partial<Record<Field, string>> => {
     const next: Partial<Record<Field, string>> = {}
@@ -254,6 +260,11 @@ export function ExpenseForm({
           <button
             type="button"
             onClick={() => {
+              if (!picking) {
+                setSplitIds(people.map(person => person.id))
+                setPicking(true)
+                return
+              }
               clear('split')
               setSplitIds(allSelected ? [] : people.map(person => person.id))
             }}
@@ -262,15 +273,17 @@ export function ExpenseForm({
               FOCUS
             )}
           >
-            {allSelected ? t.selectNone : t.selectAll}
+            {!picking ? t.splitSome : allSelected ? t.selectNone : t.selectAll}
           </button>
         </div>
+        {!picking && <p className="text-[15px] leading-[22px]">{t.splitAll(people.length)}</p>}
         <div
           ref={splitRef}
+          hidden={!picking}
           role="group"
           aria-labelledby={ids.split}
           aria-describedby={problems.split ? ids.splitHint : undefined}
-          className="flex flex-wrap gap-1.5"
+          className={picking ? 'flex flex-wrap gap-1.5' : 'hidden'}
         >
           {people.map(person => (
             <Chip
