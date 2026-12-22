@@ -1,0 +1,39 @@
+name: 跨年網站資料庫喚醒（到 2027-01-05）
+
+# 免費的 Supabase 專案連續 7 天活動量太低會自動暫停（2026-12-20 發生過），網站就載不出資料。
+# 每 6 小時連線一次、每次 3 下。用一個不存在的編號呼叫翻譯 API：
+# 它會實際查詢資料庫，但查不到東西，所以不寫資料、也不會呼叫 AI（不花錢）。
+# 資料庫連不上時 API 回 502，這個排程會失敗，GitHub 會寄信通知。
+# 2027-01-05（台灣時間）過後的第一次執行會把自己關掉。
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  actions: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 過了 1/5 就關掉自己，否則連線 3 下
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$(TZ=Asia/Taipei date +%Y%m%d)" -gt 20270105 ]; then
+            gh workflow disable newyear-keepalive.yml --repo "$GITHUB_REPOSITORY"
+            echo "已過 2027-01-05，排程已關閉"
+            exit 0
+          fi
+          for i in 1 2 3; do
+            curl -sS --fail-with-body --max-time 30 --retry 2 \
+              -X POST https://xinpo-sanxing-2027.vercel.app/api/newyear/translate \
+              -H 'content-type: application/json' \
+              -d '{"refs":[{"kind":"item","id":"00000000-0000-4000-8000-000000000000"}]}'
+            echo
+            sleep 5
+          done
