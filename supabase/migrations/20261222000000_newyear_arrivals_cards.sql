@@ -6,7 +6,7 @@
 
 create table if not exists public.ny_arrivals (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(name) between 1 and 20),
+  name text not null check (char_length(name) between 1 and 30),
   -- 第一天（12/31 新坡）、第二天（1/1 宜蘭三星）：
   -- 空字串還沒決定、tbd 會來但時間未定、no 不會來、HH:MM 幾點到
   day1 text not null default '' check (day1 ~ '^(|tbd|no|([01][0-9]|2[0-3]):[0-5][0-9])$'),
@@ -31,7 +31,7 @@ alter publication supabase_realtime add table public.ny_arrivals;
 -- 刪掉的放進 ny_trash（kind = 'card'）
 create table if not exists public.ny_cards (
   id uuid primary key default gen_random_uuid(),
-  name text not null check (char_length(name) between 1 and 20),
+  name text not null check (char_length(name) between 1 and 30),
   k1 text not null default '' check (char_length(k1) <= 20),
   k2 text not null default '' check (char_length(k2) <= 20),
   k3 text not null default '' check (char_length(k3) <= 20),

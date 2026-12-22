@@ -307,6 +307,7 @@ function CardForm({
           className={cn(FIELD, 'h-12', problem?.at === 'name' && 'border-2 border-[#A32018]', FOCUS)}
         />
         {problemText('name')}
+        <LimitHint value={name} max={CARD_LIMITS.name} />
       </div>
 
       <fieldset className="flex min-w-0 flex-col gap-1.5">

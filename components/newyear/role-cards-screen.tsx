@@ -22,9 +22,9 @@ const useIsoLayoutEffect =
 
 /**
  * 讓內容剛好放進一個畫面：裡面的大小都用 em，這裡照螢幕大小定基準，
- * 放不下就一點一點縮小。手機不縮，直接往下捲。
+ * 從最大的倍數開始，放不下就一點一點縮小。手機不縮，直接往下捲。
  */
-function useFit() {
+function useFit(largest: number) {
   const boxRef = React.useRef<HTMLElement>(null)
   const contentRef = React.useRef<HTMLDivElement>(null)
   const fit = React.useCallback(() => {
@@ -35,12 +35,25 @@ function useFit() {
       16,
       Math.min(box.clientWidth / 80, box.clientHeight / 40)
     )
-    const smallest = box.clientWidth < 700 ? 1 : 0.45
-    for (let scale = 1; ; scale -= 0.05) {
+    const phone = box.clientWidth < 700
+    const smallest = phone ? 1 : 0.45
+    const tiles = content.querySelectorAll<HTMLElement>('[data-tile]')
+    if (tiles.length > 0) {
+      // 一面牆：每張卡一樣大，字多的那一張自己縮小，不拖累別人
+      content.style.fontSize = `${base * (phone ? 1 : largest)}px`
+      tiles.forEach(tile => {
+        for (let scale = 1; scale >= 0.3; scale -= 0.05) {
+          tile.style.fontSize = `${scale}em`
+          if (tile.scrollHeight <= tile.clientHeight) break
+        }
+      })
+      return
+    }
+    for (let scale = phone ? 1 : largest; ; scale -= 0.05) {
       content.style.fontSize = `${base * Math.max(scale, smallest)}px`
       if (scale <= smallest || box.scrollHeight <= box.clientHeight) break
     }
-  }, [])
+  }, [largest])
   // 內容或翻譯一變就重算
   useIsoLayoutEffect(fit)
   React.useEffect(() => {
@@ -53,6 +66,15 @@ function useFit() {
 
 const BAR =
   'flex h-12 items-center whitespace-nowrap rounded-full px-5 text-base font-bold'
+
+/** 「全部」這面牆：人少就少幾欄、字放大，把畫面用滿 */
+function wallLayout(count: number) {
+  if (count <= 1) return { columns: 1, scale: 3.4 }
+  if (count <= 4) return { columns: 2, scale: 2.4 }
+  if (count <= 9) return { columns: 3, scale: 1.7 }
+  if (count <= 12) return { columns: 4, scale: 1.4 }
+  return { columns: 5, scale: 1.3 }
+}
 
 /**
  * 投影用：先看到全部的人（名字＋三個關鍵字），再一位一位放大。
@@ -73,7 +95,9 @@ export function RoleCardsScreen() {
   )
   const index = cards.findIndex(card => card.id === currentId)
   const current = cards[index]
-  const { boxRef, contentRef } = useFit()
+  const { boxRef, contentRef } = useFit(
+    current ? 1.4 : wallLayout(cards.length).scale
+  )
 
   const go = React.useCallback(
     (step: 1 | -1) => {
@@ -108,7 +132,10 @@ export function RoleCardsScreen() {
         ref={boxRef}
         className="min-h-0 flex-1 overflow-y-auto px-[4vw] py-[3vh]"
       >
-        <div ref={contentRef} className="flex min-h-full flex-col">
+        <div
+          ref={contentRef}
+          className={cn('flex min-h-full flex-col', !current && 'md:h-full')}
+        >
           {!state.ready ? (
             <p className="text-2xl text-[#B9BEE6]">
               {state.error ?? t.loading}
@@ -202,27 +229,33 @@ function Wall({
   onPick: (id: string) => void
 }) {
   return (
-    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18em),1fr))] gap-[1em]">
+    <ul
+      className="grid flex-1 gap-[0.8em] md:min-h-0 md:auto-rows-[minmax(0,1fr)] md:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
+      style={
+        { '--columns': wallLayout(cards.length).columns } as React.CSSProperties
+      }
+    >
       {cards.map(card => (
-        <li key={card.id}>
+        <li key={card.id} className="min-h-0">
           <button
             type="button"
+            data-tile
             onClick={() => onPick(card.id)}
             className={cn(
-              'flex h-full w-full flex-col justify-start rounded-2xl bg-[#1A2150] p-[1.2em] text-left',
+              'flex h-full w-full flex-col overflow-hidden rounded-2xl bg-[#1A2150] px-[1em] py-[0.7em] text-left',
               FOCUS
             )}
           >
-            <span className="block w-full break-words text-[2em] font-extrabold leading-tight">
+            <span className="mt-auto block w-full break-words text-[2em] font-extrabold leading-tight">
               {card.name}
             </span>
-            <span className="mt-[0.7em] flex flex-wrap gap-[0.5em]">
+            <span className="mb-auto mt-[0.5em] flex flex-wrap gap-[0.4em]">
               {card.keywords.map(
                 (word, i) =>
                   word && (
                     <span
                       key={i}
-                      className="max-w-full break-words rounded-lg bg-[#FFC857] px-[0.5em] py-[0.15em] text-[1.4em] font-bold leading-normal text-[#2A1A00]"
+                      className="max-w-full break-words rounded-lg bg-[#FFC857] px-[0.5em] py-[0.15em] text-[1.5em] font-bold leading-normal text-[#2A1A00]"
                     >
                       {state.tr(KEYWORD_KINDS[i], card.id, word).main}
                     </span>
@@ -284,7 +317,7 @@ function Single({ card, state }: { card: RoleCard; state: CardsState }) {
             const shown = state.tr(ANSWER_KINDS[i], card.id, answer)
             return (
               <div key={i} className="min-w-0">
-                <dt className="text-[1.2em] leading-[1.5] text-[#FFC857]">
+                <dt className="text-[1.5em] leading-[1.5] text-[#FFC857]">
                   {t.cardQuestions[i]}
                 </dt>
                 <dd className="mt-1 break-words text-[min(1.7em,6vw)] font-bold leading-[1.45]">

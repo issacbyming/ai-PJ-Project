@@ -125,8 +125,8 @@ export function useRecords<T extends BaseRecord>(
 
   /** 新增或修改；存成功回傳 true */
   const save = async (records: T[]) => {
-    // 這支手機還沒記過名字時記住它（留言、提議者會自動帶入）
-    if (!getSavedName() && records.length === 1) saveName(records[0].name)
+    // 這支手機還沒記過名字時記住它（留言、提議者會自動帶入，那邊最多 20 字）
+    if (!getSavedName() && records.length === 1) saveName(records[0].name.slice(0, 20))
     const ok = await commit(
       d => ({ ...d, records: put(d.records, records) }),
       b => b.save(records),

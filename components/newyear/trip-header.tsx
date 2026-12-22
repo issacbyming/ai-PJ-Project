@@ -59,7 +59,7 @@ export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
               href={tab.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                '-mb-px flex h-12 flex-auto items-center justify-center whitespace-nowrap border-b-[3px] px-1 text-sm min-[375px]:text-base',
+                '-mb-px flex h-12 flex-auto items-center justify-center whitespace-nowrap border-b-[3px] px-0.5 text-[15px] min-[375px]:text-base',
                 active
                   ? 'border-[#FFC857] font-extrabold text-white'
                   : 'border-transparent text-[#B9BEE6]',

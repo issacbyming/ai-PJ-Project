@@ -11,7 +11,7 @@ export interface RoleCard {
   createdAt: string
 }
 
-export const CARD_LIMITS = { name: 20, keyword: 20, answer: 80 }
+export const CARD_LIMITS = { name: 30, keyword: 20, answer: 80 }
 
 /** 第幾格 → 翻譯的代號（和 ny_cards 的欄位 k1–k3、a1–a3 對應） */
 export const KEYWORD_KINDS: TranslationKind[] = ['card-k1', 'card-k2', 'card-k3']

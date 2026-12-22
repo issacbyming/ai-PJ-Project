@@ -13,7 +13,7 @@ export interface Arrival {
   createdAt: string
 }
 
-export const ARRIVAL_LIMITS = { name: 20, names: 120, note: 100 }
+export const ARRIVAL_LIMITS = { name: 30, names: 150, note: 100 }
 
 const TIME = /^(|tbd|no|([01]\d|2[0-3]):[0-5]\d)$/
 
@@ -27,10 +27,10 @@ export function timeOptions(day: DayId): string[] {
   return out
 }
 
-/** 「妹妹、小明」拆成一人一個，重複的只留一個 */
+/** 「妹妹、小明」拆成一人一個（法文的 et 也算），重複的只留一個 */
 export function splitNames(text: string): string[] {
   const names = text
-    .split(/[、,，;；\n]/)
+    .split(/[、,，;；\n]|\s+et\s+/i)
     .map(name => name.trim())
     .filter(Boolean)
   return Array.from(new Set(names))
