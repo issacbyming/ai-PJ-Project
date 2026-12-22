@@ -323,7 +323,7 @@ const zh = {
   cardKeywordAria: (index: number) => `關鍵字 ${index}`,
   cardKeywordPlaceholders: ['例如：早起', '例如：愛煮湯', '例如：怕鬼'],
   cardRecall: '2026 回顧（可以空著）',
-  cardQuestions: ['今年最難忘的一餐', '今年最意外的一件事', '今年買過最值得的東西'],
+  cardQuestions: ['今年最難忘的一個 Moment', '今年最意外的一件事', '今年買過最值得的東西'],
   cardNeedKeyword: '至少寫一個關鍵字',
   cardSubmit: '完成',
   cardEditAria: (name: string) => `編輯「${name}」的介紹`,
@@ -674,7 +674,7 @@ const fr: Dict = {
   ],
   cardRecall: 'Mon année 2026 (facultatif)',
   cardQuestions: [
-    'Mon repas le plus mémorable de l’année',
+    'Mon moment le plus marquant de l’année',
     'Ma plus grande surprise de l’année',
     'Mon meilleur achat de l’année'
   ],
