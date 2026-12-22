@@ -9,7 +9,7 @@ import { FOCUS } from './styles'
 
 export const COLUMN = 'mx-auto w-full max-w-[560px] px-5'
 
-/** 四個分頁：行程、誰幾點到、角色卡、帳務 */
+/** 四個分頁：行程、誰幾點到、跨伴清單、帳務 */
 const TABS = [
   { key: 'plan', label: 'tabPlan', href: '/newyear' },
   { key: 'arrivals', label: 'tabArrivals', href: '/newyear/arrivals' },

@@ -4,9 +4,9 @@
 
 ## 這是什麼
 - 給親友一起排 12/31–1/2 跨年行程的手機網頁：時段裡放「吃的／玩的／節目」卡片，卡片可以按表情（👍 支持等五種）和留言；底部「藏寶庫」（2026-12-22 前叫「口袋」，程式裡仍叫 pocket）放還沒排時段的點子，已排的卡片點開按「丟進藏寶庫」就搬過去。免登入，拿到網址的人都能改。
-- 四個分頁：「行程」（/newyear）、「誰幾點到」（/newyear/arrivals，兩天各幾點到）、「角色卡」（/newyear/cards，三個關鍵字＋三題 2026 回顧；投影頁 /newyear/cards/screen）、「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
+- 四個分頁：「行程」（/newyear）、「誰幾點到」（/newyear/arrivals，兩天各幾點到）、「跨伴清單」（/newyear/cards，原本叫角色卡，程式裡叫 cards，三個關鍵字＋三題 2026 回顧；投影頁 /newyear/cards/screen）、「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
 - 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
-- 「誰幾點到」與角色卡共用一層資料存取：`lib/newyear/records.ts`＋`use-records.ts`，各自的欄位在 `arrivals.ts`、`cards.ts`。再加「一個人一筆」的功能照這個做。
+- 「誰幾點到」與跨伴清單共用一層資料存取：`lib/newyear/records.ts`＋`use-records.ts`，各自的欄位在 `arrivals.ts`、`cards.ts`。再加「一個人一筆」的功能照這個做。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
 - 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`。
 - 畫面上的字都在 `lib/newyear/i18n.ts`，中文（zh）與法文（fr）兩份（Rax 2026-12-06 要給說法文的親友用）。新加或改一句字，兩份都要改；少一份 type-check 會失敗。頁首的鈕切換語言，記在這支手機；`?lang=fr` 的連結打開就是法文。
@@ -17,7 +17,7 @@
 
 ## 資料庫
 - 借用 Vercel 上的 Supabase「ai-service-live-feedback」（Rax「AI 時代服務思考」課的現場回饋工具在用）。環境變數由 Vercel 的 Storage 連線自動帶入，不用手動設。
-- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務）、`ny_translations`（自動翻譯）、`ny_arrivals`（誰幾點到）、`ny_cards`（角色卡），由 `supabase/migrations/` 依檔名順序建立。
+- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務）、`ny_translations`（自動翻譯）、`ny_arrivals`（誰幾點到）、`ny_cards`（跨伴清單），由 `supabase/migrations/` 依檔名順序建立。
 - 那個資料庫原有的表（sessions、responses、speaker_state、analysis_runs、rate_hits）全部開 RLS、沒有任何開放規則，公開金鑰讀不到。**不要動它們、不要替它們加 policy。**
 - 免費方案約 7 天沒人用會暫停：到 Vercel → Storage → ai-service-live-feedback 按 Resume，資料不會不見。
 
