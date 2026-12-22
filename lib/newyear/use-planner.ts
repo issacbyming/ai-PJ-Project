@@ -39,6 +39,8 @@ export interface Notice {
   text: string
   /** 有這個就顯示「復原」按鈕 */
   undo?: TrashEntry
+  /** 剛把這張卡片丟進藏寶庫：按「復原」放回這個時段 */
+  undoMove?: { itemId: string; slotId: string }
 }
 
 /** 刪除之後「復原」按鈕留多久（毫秒）；過了還是可以到「最近刪除」找回來 */
@@ -150,14 +152,17 @@ export function usePlanner() {
   // 同一筆「最近刪除」正在復原時，不要再按一次
   const [restoringIds, setRestoringIds] = React.useState<string[]>([])
 
-  const showNotice = React.useCallback((text: string, undo?: TrashEntry) => {
-    window.clearTimeout(noticeTimer.current)
-    setNotice({ key: Date.now(), text, undo })
-    noticeTimer.current = window.setTimeout(
-      () => setNotice(null),
-      undo ? UNDO_MS : NOTICE_MS
-    )
-  }, [])
+  const showNotice = React.useCallback(
+    (text: string, undo?: TrashEntry, undoMove?: Notice['undoMove']) => {
+      window.clearTimeout(noticeTimer.current)
+      setNotice({ key: Date.now(), text, undo, undoMove })
+      noticeTimer.current = window.setTimeout(
+        () => setNotice(null),
+        undo || undoMove ? UNDO_MS : NOTICE_MS
+      )
+    },
+    []
+  )
 
   const dismissNotice = React.useCallback(() => {
     window.clearTimeout(noticeTimer.current)
@@ -226,6 +231,34 @@ export function usePlanner() {
       commit({ type: 'item-upsert', item }, b => b.saveItem(item))
     },
     [commit]
+  )
+
+  /** 已經排在時段裡的卡片丟進藏寶庫；留言和表情都跟著卡片走 */
+  const moveToPocket = React.useCallback(
+    (item: Item) => {
+      if (!item.slotId) return
+      const next: Item = { ...item, slotId: null }
+      commit({ type: 'item-upsert', item: next }, b => b.saveItem(next))
+      showNotice(words.current.noticeToPocket(item.title), undefined, {
+        itemId: item.id,
+        slotId: item.slotId
+      })
+    },
+    [commit, showNotice]
+  )
+
+  /** 「復原」：放回原本的時段。用現在的卡片內容，免得蓋掉別人這段時間的修改 */
+  const undoMoveToPocket = React.useCallback(
+    (move: { itemId: string; slotId: string }) => {
+      dismissNotice()
+      const item = data.items.find(entry => entry.id === move.itemId)
+      const slot = data.slots.find(entry => entry.id === move.slotId)
+      // 這段時間卡片被刪、被排到別處，或時段不在了，就不動
+      if (!item || item.slotId || !slot) return
+      const next: Item = { ...item, slotId: slot.id }
+      commit({ type: 'item-upsert', item: next }, b => b.saveItem(next))
+    },
+    [commit, data.items, data.slots, dismissNotice]
   )
 
   /**
@@ -569,6 +602,8 @@ export function usePlanner() {
     itemsBySlot,
     addItem,
     updateItem,
+    moveToPocket,
+    undoMoveToPocket,
     removeItem,
     addSlot,
     renameSlot,

@@ -28,7 +28,14 @@ const SOURCE: Record<TranslateKind, { table: string; column: string }> = {
   item: { table: 'ny_items', column: 'title' },
   slot: { table: 'ny_slots', column: 'name' },
   comment: { table: 'ny_comments', column: 'body' },
-  expense: { table: 'ny_expenses', column: 'title' }
+  expense: { table: 'ny_expenses', column: 'title' },
+  arrival: { table: 'ny_arrivals', column: 'note' },
+  'card-k1': { table: 'ny_cards', column: 'k1' },
+  'card-k2': { table: 'ny_cards', column: 'k2' },
+  'card-k3': { table: 'ny_cards', column: 'k3' },
+  'card-a1': { table: 'ny_cards', column: 'a1' },
+  'card-a2': { table: 'ny_cards', column: 'a2' },
+  'card-a3': { table: 'ny_cards', column: 'a3' }
 }
 
 function makeDeps(): TranslateDeps | null {

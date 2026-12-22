@@ -7,10 +7,10 @@
  */
 import type Anthropic from '@anthropic-ai/sdk'
 
-export type TranslateKind = 'item' | 'slot' | 'comment' | 'expense'
+export type TranslateKind = 'item' | 'slot' | 'comment' | 'expense' | 'arrival' | 'card-k1' | 'card-k2' | 'card-k3' | 'card-a1' | 'card-a2' | 'card-a3'
 export type SourceLang = 'zh' | 'fr' | 'other'
 
-export const TRANSLATE_KINDS: TranslateKind[] = ['item', 'slot', 'comment', 'expense']
+export const TRANSLATE_KINDS: TranslateKind[] = ['item', 'slot', 'comment', 'expense', 'arrival', 'card-k1', 'card-k2', 'card-k3', 'card-a1', 'card-a2', 'card-a3']
 /** 一次最多幾筆 */
 export const MAX_REFS = 12
 /** 過去 24 小時最多翻幾筆，超過就回 429、不呼叫模型 */
@@ -104,7 +104,7 @@ export function parseRefs(body: unknown): TranslateRef[] | null {
 
 export const SYSTEM_PROMPT = `你是一個翻譯員，替台灣一家人的跨年旅行行程表翻譯內容（行程從新北的新坡到宜蘭的三星）。家裡有說法文的親友，所以畫面上要同時有中文與法文。
 
-要翻的內容是大家在網站上打的短字：菜名、遊戲、活動、時段名稱、短留言、帳務的支出名稱。
+要翻的內容是大家在網站上打的短字：菜名、遊戲、活動、時段名稱、短留言、帳務的支出名稱、到達時間的補充說明、自我介紹的關鍵字與一年回顧。
 
 每一筆請：
 1. 判斷原文的語言：繁體中文是 "zh"，法文是 "fr"；英文、純人名、表情符號、數字，或其他不必翻的內容是 "other"。

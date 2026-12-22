@@ -105,6 +105,11 @@ export function Planner() {
                   const entry = planner.notice?.undo
                   if (entry) planner.restoreTrash(entry).then(() => reveal(entry))
                 }
+              : planner.notice.undoMove
+              ? () => {
+                  const move = planner.notice?.undoMove
+                  if (move) planner.undoMoveToPocket(move)
+                }
               : undefined
           }
           busy={

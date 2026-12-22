@@ -28,6 +28,8 @@ interface ItemDetailProps {
   onEdit: () => void
   onClose: () => void
   onDelete: () => void
+  /** 有給就顯示「丟進藏寶庫」（已經排在時段裡的卡片才有） */
+  onToPocket?: () => void
 }
 
 /** 刪掉一項之前先問一次；上面的留言和表情會一起刪掉，也一起說 */
@@ -49,7 +51,8 @@ export function ItemDetail({
   editLabel,
   onEdit,
   onClose,
-  onDelete
+  onDelete,
+  onToPocket
 }: ItemDetailProps) {
   const { t } = useLang()
   const reactions = planner.reactionsFor(item.id)
@@ -351,6 +354,19 @@ export function ItemDetail({
           </div>
         </form>
       </div>
+
+      {onToPocket && (
+        <button
+          type="button"
+          onClick={onToPocket}
+          className={cn(
+            'min-h-[44px] rounded-[10px] bg-[#0C1030] px-4 py-2 text-[15px] font-bold text-white',
+            FOCUS
+          )}
+        >
+          {t.moveToPocket}
+        </button>
+      )}
 
       {/* 刪除靠左、收起與編輯靠右；太窄時右邊那組整組換到下一行，字不斷開 */}
       <div className="flex flex-wrap items-center gap-2 border-t border-[#D5E0D3] pt-2">

@@ -80,8 +80,13 @@ export interface TranslationRow {
 
 export const TRANSLATION_COLUMNS = 'kind, ref_id, source, source_lang, zh, fr'
 
+const KINDS: string[] = [
+  'item', 'slot', 'comment', 'expense', 'arrival',
+  'card-k1', 'card-k2', 'card-k3', 'card-a1', 'card-a2', 'card-a3'
+]
+
 export function toTranslation(row: TranslationRow): Translation | null {
-  if (!row || !['item', 'slot', 'comment', 'expense'].includes(row.kind)) return null
+  if (!row || !KINDS.includes(row.kind)) return null
   if (!['zh', 'fr', 'other'].includes(row.source_lang)) return null
   if (typeof row.ref_id !== 'string' || typeof row.source !== 'string') return null
   return {
@@ -101,7 +106,7 @@ export function readLocalTranslations(value: unknown): Translation[] {
     (entry): entry is Translation =>
       typeof entry === 'object' &&
       entry !== null &&
-      ['item', 'slot', 'comment', 'expense'].includes(entry.kind) &&
+      KINDS.includes(entry.kind) &&
       typeof entry.refId === 'string' &&
       typeof entry.source === 'string' &&
       ['zh', 'fr', 'other'].includes(entry.sourceLang)
