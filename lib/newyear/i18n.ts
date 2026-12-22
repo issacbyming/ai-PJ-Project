@@ -328,7 +328,7 @@ const zh = {
   cardSubmit: '完成',
   cardEditAria: (name: string) => `編輯「${name}」的介紹`,
   confirmDeleteCard: (name: string) => `把「${name}」從跨伴清單刪掉？`,
-  deleteCard: '刪除這個人',
+  deleteCard: '從清單移除',
   deletedWhatCards: '刪掉的跨伴',
   kindRoleCard: '跨伴',
   noticeCardSaved: (names: string[]) => `「${names[0]}」的介紹存好了`,
