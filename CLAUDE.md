@@ -3,9 +3,10 @@
 這個 repo 原本是聊天機器人範本（`app/(chat)`），另有其他分支在做別的東西。這份只管「從新坡到三星」跨年行程共編網站。程式原本寫在分支 `claude/nifty-noether-c9ppqd`，2026-11-27 Rax 同意後已併進 main；之後改這個網站從 main 開工。
 
 ## 這是什麼
-- 給親友一起排 12/31–1/2 跨年行程的手機網頁：時段裡放「吃的／玩的／節目」卡片，卡片可以按表情（👍 支持等五種）和留言；底部「口袋」放還沒排時段的點子。免登入，拿到網址的人都能改。
-- 兩個分頁：「行程」（/newyear）與「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
+- 給親友一起排 12/31–1/2 跨年行程的手機網頁：時段裡放「吃的／玩的／節目」卡片，卡片可以按表情（👍 支持等五種）和留言；底部「藏寶庫」（2026-12-22 前叫「口袋」，程式裡仍叫 pocket）放還沒排時段的點子，已排的卡片點開按「丟進藏寶庫」就搬過去。免登入，拿到網址的人都能改。
+- 四個分頁：「行程」（/newyear）、「誰幾點到」（/newyear/arrivals，兩天各幾點到）、「角色卡」（/newyear/cards，三個關鍵字＋三題 2026 回顧；投影頁 /newyear/cards/screen）、「帳務」（/newyear/ledger，記誰付了什麼、自動算誰該給誰多少）。帳務按人頭分：一個名字就是一個人，畫面不要引導把一家寫成一個名字（Rax 2026-12-06「本來就是按人頭」）。
 - 刪掉的卡片、時段、支出會先進「最近刪除」（資料表 `ny_trash`），頁面最下面任何人都能按「復原」。
+- 「誰幾點到」與角色卡共用一層資料存取：`lib/newyear/records.ts`＋`use-records.ts`，各自的欄位在 `arrivals.ts`、`cards.ts`。再加「一個人一筆」的功能照這個做。
 - 正式網址：https://xinpo-sanxing-2027.vercel.app （根目錄會轉到 /newyear）。Vercel 專案 `xinpo-sanxing-2027`（issacbyming's projects）。
 - 程式：`app/(newyear)`、`components/newyear`、`lib/newyear`。
 - 畫面上的字都在 `lib/newyear/i18n.ts`，中文（zh）與法文（fr）兩份（Rax 2026-12-06 要給說法文的親友用）。新加或改一句字，兩份都要改；少一份 type-check 會失敗。頁首的鈕切換語言，記在這支手機；`?lang=fr` 的連結打開就是法文。
@@ -16,7 +17,7 @@
 
 ## 資料庫
 - 借用 Vercel 上的 Supabase「ai-service-live-feedback」（Rax「AI 時代服務思考」課的現場回饋工具在用）。環境變數由 Vercel 的 Storage 連線自動帶入，不用手動設。
-- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務）、`ny_translations`（自動翻譯），由 `supabase/migrations/` 依檔名順序建立。
+- 跨年網站只用 `ny_` 開頭的表：`ny_slots`、`ny_items`、`ny_comments`、`ny_reactions`、`ny_trash`（最近刪除）、`ny_people`、`ny_expenses`（帳務）、`ny_translations`（自動翻譯）、`ny_arrivals`（誰幾點到）、`ny_cards`（角色卡），由 `supabase/migrations/` 依檔名順序建立。
 - 那個資料庫原有的表（sessions、responses、speaker_state、analysis_runs、rate_hits）全部開 RLS、沒有任何開放規則，公開金鑰讀不到。**不要動它們、不要替它們加 policy。**
 - 免費方案約 7 天沒人用會暫停：到 Vercel → Storage → ai-service-live-feedback 按 Resume，資料不會不見。
 
@@ -36,6 +37,7 @@
 - 【2026-11-27】卡片上不用「誰帶」「誰負責」，改叫「提議者」（Rax：有些東西不是用帶的）。檢查方式：`grep -rn -e 誰帶 -e 誰負責 components lib app` 沒有輸出。
 
 ## 交付前必測（曾經壞過的）
+- 舊卡片不知道怎麼放進藏寶庫（功能藏在「編輯」的選單裡）→ 測法：點開任一張排在時段裡的卡片，面板上要直接看到「丟進藏寶庫」；按了卡片連同留言移到底部，上方有「復原」（2026-12-22 加入）。
 - 頁面出現「目前是單機試用」黃框 → 代表沒接上資料庫。測法：打開正式網址，頁首不該有那個黃框（2026-11-27 加入）。
 - 兩支手機看到的內容不同步 → 測法：開兩個分頁，一邊新增卡片、按表情、留言，另一邊不重新整理也要出現；測完刪掉測試資料（2026-11-27 加入）。
 - 一張卡片的面板開著時點下一張，新面板的標題與表情跑到畫面上方看不到（電腦上先按過 Esc 也會）→ 測法：同一時段放 3 張各有 4 則留言的卡片，點第 1 張、按個表情、按 Esc、點第 2 張、再點第 3 張，第 3 張的表情列要在畫面內；手機寬度 375px 也測一次（2026-11-27 加入）。
