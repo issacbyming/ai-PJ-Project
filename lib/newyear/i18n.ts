@@ -44,6 +44,8 @@ const zh = {
   tripTitle: zhTitle,
   tripRange: zhRange,
   docTitlePlan: `${zhTitle}｜跨年行程`,
+  docTitleCards: `角色卡｜${zhTitle}`,
+  docTitleArrivals: `誰幾點到｜${zhTitle}`,
   docTitleLedger: `帳務｜${zhTitle}`,
   days: {
     1: {
@@ -96,6 +98,8 @@ const zh = {
   tabsLabel: '分頁',
   tabPlan: '行程',
   tabMoney: '帳務',
+  tabArrivals: '誰幾點到',
+  tabCards: '角色卡',
   copyLink: '複製連結',
   /** 窄螢幕上「複製連結」的短字；空字串表示不用縮 */
   copyLinkShort: '複製',
@@ -127,7 +131,7 @@ const zh = {
   slotNamePlaceholder: '時段名稱，例如：宵夜',
   confirmDeleteSlot: (name: string, count: number) =>
     count > 0
-      ? `刪除「${name}」這個時段？裡面的 ${count} 樣東西會先放進口袋。`
+      ? `刪除「${name}」這個時段？裡面的 ${count} 樣東西會先放進藏寶庫。`
       : `刪除「${name}」這個時段？`,
   addTo: (name: string) => `加到「${name}」`,
   addInSlot: (name: string) => `＋ 加在「${name}」`,
@@ -175,16 +179,16 @@ const zh = {
   proposerPlaceholder: '誰的點子？（可以空著）',
   clearProposer: '清掉提議者',
   scheduleIn: '排在',
-  pocketOption: '口袋（先不排時段）',
+  pocketOption: '藏寶庫（先不排時段）',
 
-  /* 口袋 */
-  pocket: '口袋',
-  closePocket: '收起口袋',
+  /* 藏寶庫 */
+  pocket: '藏寶庫',
+  closePocket: '收起藏寶庫',
   pocketHint: '還沒排時段的點子，兩天共用',
-  pocketEmpty: '口袋是空的。想到什麼先丟進來，之後再點它排到某個時段。',
+  pocketEmpty: '藏寶庫是空的。想到什麼先丟進來，之後再點它排到某個時段。',
   newIdea: '新增點子',
   newIdeaPlaceholder: '想吃什麼？想玩什麼？',
-  toPocket: '丟進口袋',
+  toPocket: '丟進藏寶庫',
   kindSr: (label: string) => `${label}：`,
 
   /* 最近刪除 */
@@ -201,7 +205,7 @@ const zh = {
   kindSlot: '時段',
   nComments: (count: number) => `${count} 則留言`,
   nReactions: (count: number) => `${count} 個表情`,
-  wasInPocket: '原本在口袋',
+  wasInPocket: '原本在藏寶庫',
   wasIn: (day: string, slot: string) => `原本在 ${day}・${slot}`,
   homeGone: '原本的時段已刪除',
   together: (parts: string[]) => `連同 ${parts.join('、')}`,
@@ -210,17 +214,19 @@ const zh = {
 
   /* 行程頁的提示與錯誤 */
   noticeDeleted: (title: string) => `已刪除「${title}」`,
+  moveToPocket: '丟進藏寶庫',
+  noticeToPocket: (title: string) => `「${title}」丟進藏寶庫了，就在畫面最下面`,
   noticeSlotDeleted: (name: string, count: number) =>
     count > 0
-      ? `已刪除「${name}」，裡面的 ${count} 樣東西先放進口袋`
+      ? `已刪除「${name}」，裡面的 ${count} 樣東西先放進藏寶庫`
       : `已刪除「${name}」`,
   noticeItemBack: (title: string, day: string, slot: string) =>
     `「${title}」回到 ${day}・${slot}`,
   noticeItemSlotInTrash: (title: string, slot: string) =>
-    `「${title}」先放進口袋；原本的「${slot}」也在最近刪除裡，可以先復原它，再把卡片排回去`,
+    `「${title}」先放進藏寶庫；原本的「${slot}」也在最近刪除裡，可以先復原它，再把卡片排回去`,
   noticeItemHomeless: (title: string) =>
-    `「${title}」回來了；原本的時段已經不在，先放進口袋`,
-  noticeItemToPocket: (title: string) => `「${title}」回到口袋`,
+    `「${title}」回來了；原本的時段已經不在，先放進藏寶庫`,
+  noticeItemToPocket: (title: string) => `「${title}」回到藏寶庫`,
   noticeSlotBack: (name: string, day: string, back: number, movedAway: number) => {
     const parts = [`「${name}」回到 ${day}`]
     if (back > 0) parts.push(`${back} 樣東西放回原位`)
@@ -306,7 +312,61 @@ const zh = {
   needName: '先寫名字',
   nameTaken: (name: string) => `已經有「${name}」了，換個寫法才分得出來`,
   nameLabel: '名字',
-  namePlaceholder: '一個人一個名字，例如：妹妹'
+  namePlaceholder: '一個人一個名字，例如：妹妹',
+
+  /* ---------- 角色卡 ---------- */
+  cardsSubtitle: '用三個關鍵字介紹自己，順便回顧 2026',
+  addCard: '新增我的角色卡',
+  cardProject: '投影到大螢幕',
+  cardsEmpty: '還沒有角色卡，來當第一個。',
+  cardKeywords: '三個關鍵字',
+  cardKeywordAria: (index: number) => `關鍵字 ${index}`,
+  cardKeywordPlaceholders: ['例如：早起', '例如：愛煮湯', '例如：怕鬼'],
+  cardRecall: '2026 回顧（可以空著）',
+  cardQuestions: ['今年最開心的一刻', '今年最意外的一件事', '今年最想謝謝的人'],
+  cardNeedKeyword: '至少寫一個關鍵字',
+  cardSubmit: '完成',
+  cardEditAria: (name: string) => `編輯「${name}」的角色卡`,
+  confirmDeleteCard: (name: string) => `刪除「${name}」的角色卡？`,
+  deleteCard: '刪除這張',
+  deletedWhatCards: '刪掉的角色卡',
+  kindRoleCard: '角色卡',
+  noticeCardSaved: (names: string[]) => `「${names[0]}」的角色卡存好了`,
+  noticeCardBack: (name: string) => `「${name}」的角色卡回來了`,
+  screenAll: '全部',
+  screenPrev: '上一位',
+  screenNext: '下一位',
+  screenStart: '一位一位看',
+  screenFull: '全螢幕',
+  screenExit: '離開投影',
+  screenEmpty: '還沒有角色卡，用手機打開網站的「角色卡」分頁新增。',
+
+  /* ---------- 誰幾點到 ---------- */
+  arrivalsSubtitle: '登記你哪天、幾點會到，大家好準備',
+  addArrival: '登記時間',
+  arrivalSubmit: '登記',
+  arrivalName: '名字',
+  arrivalNamePlaceholder: '例如：妹妹、小明',
+  arrivalNameHint: '幾個人一起到，用「、」隔開，會一人記一筆。',
+  arrivalNote: '補充',
+  arrivalNotePlaceholder: '例如：搭高鐵，要人接（可以空著）',
+  arrivalUnset: '還沒決定',
+  arrivalTbd: '會來，時間未定',
+  arrivalNo: '不會來',
+  arrivalTbdShort: '時間未定',
+  arrivalNeedDay: '至少選一天的時間',
+  arrivalNameTooLong: (max: number) => `一個名字最多 ${max} 個字`,
+  arrivalComing: (count: number) => `${count} 人會來`,
+  arrivalNobody: '還沒有人登記。',
+  arrivalNotComing: '不會來：',
+  arrivalUndecided: '還沒決定：',
+  arrivalEditAria: (name: string) => `修改「${name}」的時間`,
+  confirmDeleteArrival: (name: string) => `刪除「${name}」的登記？兩天的時間會一起刪掉。`,
+  deleteArrival: '刪除登記',
+  deletedWhatArrivals: '刪掉的登記',
+  kindArrival: '登記',
+  noticeArrivalSaved: (names: string[]) => `已登記：${names.join('、')}`,
+  noticeArrivalBack: (name: string) => `「${name}」的登記回來了`
 }
 
 export type Dict = typeof zh
@@ -320,6 +380,8 @@ const fr: Dict = {
   tripTitle: frTitle,
   tripRange: frRange,
   docTitlePlan: `${frTitle} | Programme du Nouvel An`,
+  docTitleCards: `Portraits | ${frTitle}`,
+  docTitleArrivals: `Arrivées | ${frTitle}`,
   docTitleLedger: `Comptes | ${frTitle}`,
   days: {
     1: {
@@ -367,6 +429,8 @@ const fr: Dict = {
   tabsLabel: 'Onglets',
   tabPlan: 'Programme',
   tabMoney: 'Comptes',
+  tabArrivals: 'Arrivées',
+  tabCards: 'Portraits',
   copyLink: 'Copier le lien',
   copyLinkShort: 'Lien',
   copied: `Copié${NNB}!`,
@@ -486,6 +550,8 @@ const fr: Dict = {
   hadItems: (count: number) => `contenait ${n(count, 'idée', 'idées')}`,
 
   noticeDeleted: (title: string) => `Tu as supprimé ${q(title)}`,
+  moveToPocket: 'Mettre dans la réserve',
+  noticeToPocket: (title: string) => `${q(title)} est dans la réserve, tout en bas de l’écran`,
   noticeSlotDeleted: (name: string, count: number) =>
     count === 1
       ? `Tu as supprimé ${q(name)}${NB}; son idée est dans la réserve`
@@ -593,7 +659,68 @@ const fr: Dict = {
   needName: 'Écris d’abord un nom',
   nameTaken: (name: string) => `${q(name)} existe déjà, écris-le autrement pour les distinguer`,
   nameLabel: 'Nom',
-  namePlaceholder: `Un nom par personne, ex.${NB}: Sophie`
+  namePlaceholder: `Un nom par personne, ex.${NB}: Sophie`,
+
+  cardsSubtitle: 'Présente-toi en trois mots-clés et repense à ton année 2026',
+  addCard: 'Créer mon portrait',
+  cardProject: 'Projeter sur grand écran',
+  cardsEmpty: `Pas encore de portrait, lance-toi${NNB}!`,
+  cardKeywords: 'Trois mots-clés',
+  cardKeywordAria: (index: number) => `Mot-clé ${index}`,
+  cardKeywordPlaceholders: [
+    `ex.${NB}: lève-tôt`,
+    `ex.${NB}: fan de soupe`,
+    `ex.${NB}: peur des fantômes`
+  ],
+  cardRecall: 'Mon année 2026 (facultatif)',
+  cardQuestions: [
+    'Mon plus beau moment de l’année',
+    'Ma plus grande surprise de l’année',
+    'La personne que je veux remercier'
+  ],
+  cardNeedKeyword: 'Écris au moins un mot-clé',
+  cardSubmit: 'Terminer',
+  cardEditAria: (name: string) => `Modifier le portrait de ${name}`,
+  confirmDeleteCard: (name: string) => `Supprimer le portrait de ${name}${NNB}?`,
+  deleteCard: 'Supprimer',
+  deletedWhatCards: 'Les portraits supprimés',
+  kindRoleCard: 'Portrait',
+  noticeCardSaved: (names: string[]) => `Le portrait de ${names[0]} est enregistré`,
+  noticeCardBack: (name: string) => `Le portrait de ${name} est de retour`,
+  screenAll: 'Tous',
+  screenPrev: 'Précédent',
+  screenNext: 'Suivant',
+  screenStart: 'Un par un',
+  screenFull: 'Plein écran',
+  screenExit: 'Quitter',
+  screenEmpty: `Pas encore de portrait. Ajoute le tien depuis ton téléphone, onglet ${q('Portraits')}.`,
+
+  arrivalsSubtitle: 'Note quel jour et à quelle heure tu arrives, pour qu’on s’organise',
+  addArrival: 'Noter mon arrivée',
+  arrivalSubmit: 'Enregistrer',
+  arrivalName: 'Prénom',
+  arrivalNamePlaceholder: `ex.${NB}: Sophie, Paul`,
+  arrivalNameHint: `Vous arrivez à plusieurs${NNB}? Sépare les prénoms par une virgule.`,
+  arrivalNote: 'Précisions',
+  arrivalNotePlaceholder: `ex.${NB}: en train (facultatif)`,
+  arrivalUnset: 'Pas encore décidé',
+  arrivalTbd: 'Je viens, heure à préciser',
+  arrivalNo: 'Je ne viens pas',
+  arrivalTbdShort: 'À préciser',
+  arrivalNeedDay: 'Choisis une réponse pour au moins un jour',
+  arrivalNameTooLong: (max: number) => `${max} caractères au maximum par prénom`,
+  arrivalComing: (count: number) => n(count, 'personne', 'personnes'),
+  arrivalNobody: 'Personne pour l’instant.',
+  arrivalNotComing: `Ne viennent pas${NB}: `,
+  arrivalUndecided: `Pas encore décidé${NB}: `,
+  arrivalEditAria: (name: string) => `Modifier l’arrivée de ${name}`,
+  confirmDeleteArrival: (name: string) =>
+    `Supprimer l’arrivée de ${name}${NNB}? Les deux jours seront supprimés.`,
+  deleteArrival: 'Supprimer',
+  deletedWhatArrivals: 'Les arrivées supprimées',
+  kindArrival: 'Arrivée',
+  noticeArrivalSaved: (names: string[]) => `C’est noté${NB}: ${names.join(', ')}`,
+  noticeArrivalBack: (name: string) => `L’arrivée de ${name} est de retour`
 }
 
 export const DICTS: Record<Lang, Dict> = { zh, fr }

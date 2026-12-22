@@ -157,6 +157,10 @@ export function SlotSection({
                 planner={planner}
                 onEdit={() => setOpen({ type: 'edit', itemId: item.id })}
                 onClose={() => setOpen(null)}
+                onToPocket={() => {
+                  planner.moveToPocket(item)
+                  setOpen(null)
+                }}
                 onDelete={() => {
                   if (!confirmRemoveItem(item, planner, words)) return
                   planner.removeItem(item.id)

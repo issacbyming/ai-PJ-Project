@@ -9,9 +9,11 @@ import { FOCUS } from './styles'
 
 export const COLUMN = 'mx-auto w-full max-w-[560px] px-5'
 
-/** 兩個分頁：行程與帳務 */
+/** 四個分頁：行程、誰幾點到、角色卡、帳務 */
 const TABS = [
   { key: 'plan', label: 'tabPlan', href: '/newyear' },
+  { key: 'arrivals', label: 'tabArrivals', href: '/newyear/arrivals' },
+  { key: 'cards', label: 'tabCards', href: '/newyear/cards' },
   { key: 'money', label: 'tabMoney', href: '/newyear/ledger' }
 ] as const
 
@@ -57,7 +59,7 @@ export function TripHeader({ current, subtitle, children }: TripHeaderProps) {
               href={tab.href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                '-mb-px flex h-12 flex-1 items-center justify-center border-b-[3px] text-base',
+                '-mb-px flex h-12 flex-auto items-center justify-center whitespace-nowrap border-b-[3px] px-1 text-sm min-[375px]:text-base',
                 active
                   ? 'border-[#FFC857] font-extrabold text-white'
                   : 'border-transparent text-[#B9BEE6]',
