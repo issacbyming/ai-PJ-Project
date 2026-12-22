@@ -9,6 +9,7 @@ import {
   CARD_LIMITS,
   KEYWORD_KINDS,
   byCreated,
+  cleanKeyword,
   type RoleCard
 } from '@/lib/newyear/cards'
 import { getSavedName, newId } from '@/lib/newyear/identity'
@@ -181,17 +182,17 @@ function CardView({
           {t.edit}
         </button>
       </div>
-      <ul className="mt-1 flex flex-wrap gap-2">
+      <ul className="mt-0.5 flex flex-wrap gap-x-4 gap-y-1">
         {card.keywords.map((word, i) => {
           if (!word) return null
           const shown = state.tr(KEYWORD_KINDS[i], card.id, word)
           return (
             <li
               key={i}
-              className="max-w-full rounded-lg bg-[#FFC857] px-3 py-1.5 text-base font-bold text-[#2A1A00]"
+              className="max-w-full text-[17px] font-bold leading-7 text-[#8A4B00]"
             >
-              <span className="break-words">{shown.main}</span>
-              <OriginalText shown={shown} />
+              <span className="break-words">#{shown.main}</span>
+              <OriginalText shown={shown} className="text-[#4A6353]" />
             </li>
           )
         })}
@@ -251,7 +252,7 @@ function CardForm({
       nameRef.current?.focus()
       return
     }
-    if (!keywords.some(word => word.trim())) {
+    if (!keywords.some(cleanKeyword)) {
       setProblem({ at: 'keyword', text: t.cardNeedKeyword })
       keywordRef.current?.focus()
       return
@@ -262,7 +263,7 @@ function CardForm({
         id: editing?.id ?? newId(),
         createdAt: editing?.createdAt ?? new Date().toISOString(),
         name: trimmed,
-        keywords: keywords.map(word => word.trim()),
+        keywords: keywords.map(cleanKeyword),
         answers: answers.map(answer => answer.trim())
       }
     ])

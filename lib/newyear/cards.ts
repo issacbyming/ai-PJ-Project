@@ -17,6 +17,9 @@ export const CARD_LIMITS = { name: 30, keyword: 20, answer: 80 }
 export const KEYWORD_KINDS: TranslationKind[] = ['card-k1', 'card-k2', 'card-k3']
 export const ANSWER_KINDS: TranslationKind[] = ['card-a1', 'card-a2', 'card-a3']
 
+/** 關鍵字顯示成 #早起；自己打了 # 的就不重複加 */
+export const cleanKeyword = (word: string) => word.trim().replace(/^[#＃]\s*/, '')
+
 export const byCreated = (a: RoleCard, b: RoleCard) =>
   a.createdAt.localeCompare(b.createdAt)
 

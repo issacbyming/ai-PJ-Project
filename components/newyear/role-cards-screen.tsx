@@ -249,15 +249,15 @@ function Wall({
             <span className="mt-auto block w-full break-words text-[2em] font-extrabold leading-tight">
               {card.name}
             </span>
-            <span className="mb-auto mt-[0.5em] flex flex-wrap gap-[0.4em]">
+            <span className="mb-auto mt-[0.5em] flex flex-wrap gap-x-[0.9em] gap-y-[0.2em]">
               {card.keywords.map(
                 (word, i) =>
                   word && (
                     <span
                       key={i}
-                      className="max-w-full break-words rounded-lg bg-[#FFC857] px-[0.5em] py-[0.15em] text-[1.5em] font-bold leading-normal text-[#2A1A00]"
+                      className="max-w-full break-words text-[1.5em] font-bold leading-snug text-[#FFC857]"
                     >
-                      {state.tr(KEYWORD_KINDS[i], card.id, word).main}
+                      #{state.tr(KEYWORD_KINDS[i], card.id, word).main}
                     </span>
                   )
               )}
@@ -289,17 +289,20 @@ function Single({ card, state }: { card: RoleCard; state: CardsState }) {
       >
         {card.name}
       </h1>
-      <ul className="flex flex-wrap gap-[1em]">
+      <ul className="flex flex-wrap gap-x-[2.4em] gap-y-[0.6em]">
         {card.keywords.map((word, i) => {
           if (!word) return null
           const shown = state.tr(KEYWORD_KINDS[i], card.id, word)
           return (
             <li
               key={i}
-              className="max-w-full break-words rounded-2xl bg-[#FFC857] px-[0.5em] py-[0.3em] text-[min(2.8em,8vw)] font-extrabold leading-[1.25] text-[#2A1A00]"
+              className="max-w-full break-words text-[min(3.2em,8vw)] font-extrabold leading-[1.25] text-[#FFC857]"
             >
-              {shown.main}
-              <Original shown={shown} className="text-[0.5em]" />
+              #{shown.main}
+              <Original
+                shown={shown}
+                className="text-[0.45em] text-[#B9BEE6]"
+              />
             </li>
           )
         })}
