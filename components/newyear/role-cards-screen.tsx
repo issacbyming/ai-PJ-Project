@@ -79,6 +79,7 @@ function wallLayout(count: number) {
 /**
  * 投影用：先看到全部的人（名字＋三個關鍵字），再一位一位放大。
  * 用畫面下方的按鈕、點卡片，或鍵盤的左右鍵、Esc 操作；有人新增或修改會自己更新。
+ * 還沒改過的範例只顯示名字和「等本人來寫」，不投出隨機寫的內容。
  */
 export function RoleCardsScreen() {
   const { t } = useLang()
@@ -228,6 +229,7 @@ function Wall({
   state: CardsState
   onPick: (id: string) => void
 }) {
+  const { t } = useLang()
   return (
     <ul
       className="grid flex-1 gap-[0.8em] md:min-h-0 md:auto-rows-[minmax(0,1fr)] md:grid-cols-[repeat(var(--columns),minmax(0,1fr))]"
@@ -250,8 +252,14 @@ function Wall({
               {card.name}
             </span>
             <span className="mb-auto mt-[0.5em] flex flex-wrap gap-x-[0.9em] gap-y-[0.2em]">
+              {card.sample && (
+                <span className="text-[1.3em] leading-snug text-[#B9BEE6]">
+                  {t.screenWaiting}
+                </span>
+              )}
               {card.keywords.map(
                 (word, i) =>
+                  !card.sample &&
                   word && (
                     <span
                       key={i}
@@ -271,7 +279,7 @@ function Wall({
 
 function Single({ card, state }: { card: RoleCard; state: CardsState }) {
   const { t } = useLang()
-  const answered = card.answers.filter(Boolean).length
+  const answered = card.sample ? 0 : card.answers.filter(Boolean).length
   return (
     <article
       key={card.id}
@@ -289,9 +297,14 @@ function Single({ card, state }: { card: RoleCard; state: CardsState }) {
       >
         {card.name}
       </h1>
+      {card.sample && (
+        <p className="text-[min(2.6em,8vw)] leading-[1.25] text-[#B9BEE6]">
+          {t.screenWaiting}
+        </p>
+      )}
       <ul className="flex flex-wrap gap-x-[2.4em] gap-y-[0.6em]">
         {card.keywords.map((word, i) => {
-          if (!word) return null
+          if (!word || card.sample) return null
           const shown = state.tr(KEYWORD_KINDS[i], card.id, word)
           return (
             <li
