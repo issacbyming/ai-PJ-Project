@@ -5,7 +5,9 @@ import { cn } from '@/lib/utils'
 import {
   ARRIVALS,
   ARRIVAL_LIMITS,
+  NOTE_KIND,
   groupByDay,
+  isComing,
   splitNames,
   timeOptions,
   type Arrival
@@ -181,7 +183,7 @@ function DayList({ day, state, open, setOpen }: DayListProps) {
           {coming.map(arrival => {
             if (editing?.id === arrival.id) return <li key={arrival.id}>{form}</li>
             const time = arrival.times[day]
-            const note = state.tr('arrival', arrival.id, arrival.note)
+            const note = state.tr(NOTE_KIND[day], arrival.id, arrival.notes[day])
             return (
               <li key={arrival.id}>
                 <button
@@ -195,17 +197,21 @@ function DayList({ day, state, open, setOpen }: DayListProps) {
                 >
                   <span
                     className={cn(
-                      'w-[72px] shrink-0',
-                      time === 'tbd'
+                      'w-[72px] shrink-0 whitespace-nowrap',
+                      !time.includes(':')
                         ? 'text-[15px] leading-5 text-[#4A6353]'
                         : 'text-[20px] font-extrabold tabular-nums'
                     )}
                   >
-                    {time === 'tbd' ? t.arrivalTbdShort : time}
+                    {time === 'tbd'
+                      ? t.arrivalTbdShort
+                      : time === 'group'
+                      ? t.arrivalGroupShort
+                      : time}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="break-words text-base font-bold">{arrival.name}</span>
-                    {arrival.note && (
+                    {arrival.notes[day] && (
                       <>
                         <span className="break-words text-[15px] leading-[22px] text-[#4A6353]">
                           {note.main}
@@ -282,7 +288,7 @@ function ArrivalForm({
     return taken.includes(saved) ? '' : saved
   })
   const [times, setTimes] = React.useState(editing?.times ?? { 1: '', 2: '' })
-  const [note, setNote] = React.useState(editing?.note ?? '')
+  const [notes, setNotes] = React.useState(editing?.notes ?? { 1: '', 2: '' })
   const [problem, setProblem] = React.useState<{ at: 'name' | 'day'; text: string } | null>(null)
   const [busy, setBusy] = React.useState(false)
   const nameRef = React.useRef<HTMLInputElement>(null)
@@ -314,7 +320,9 @@ function ArrivalForm({
       return
     }
     setBusy(true)
-    const draft = { times, note: note.trim() }
+    // 改成不會來、還沒決定的那天，補充不留
+    const keep = (day: DayId) => (isComing(times[day]) ? notes[day].trim() : '')
+    const draft = { times, notes: { 1: keep(1), 2: keep(2) } }
     const now = Date.now()
     const ok = await state.save(
       editing
@@ -382,7 +390,7 @@ function ArrivalForm({
         return (
           <div key={day} className="flex flex-col gap-1">
             <label htmlFor={`${id}-day${day}`} className="text-[15px] font-bold">
-              {t.days[day].nav}
+              {t.arrivalWhen[day]}
             </label>
             <select
               ref={day === 1 ? dayRef : undefined}
@@ -397,6 +405,7 @@ function ArrivalForm({
               className={cn(FIELD, problem?.at === 'day' && 'border-2 border-[#A32018]', FOCUS)}
             >
               <option value="">{t.arrivalUnset}</option>
+              {day === 2 && <option value="group">{t.arrivalGroup}</option>}
               <option value="tbd">{t.arrivalTbd}</option>
               <option value="no">{t.arrivalNo}</option>
               {options.map(option => (
@@ -405,26 +414,27 @@ function ArrivalForm({
                 </option>
               ))}
             </select>
+            {isComing(current) && (
+              <div className="mt-1.5 flex flex-col gap-1">
+                <label htmlFor={`${id}-note${day}`} className="text-[15px] font-bold">
+                  {t.arrivalNote}
+                </label>
+                <input
+                  id={`${id}-note${day}`}
+                  type="text"
+                  autoComplete="off"
+                  maxLength={ARRIVAL_LIMITS.note}
+                  placeholder={t.arrivalNotePlaceholder[day]}
+                  value={notes[day]}
+                  onChange={event => setNotes({ ...notes, [day]: event.target.value })}
+                  className={cn(FIELD, FOCUS)}
+                />
+              </div>
+            )}
           </div>
         )
       })}
       {problemText('day')}
-
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-note`} className="text-[15px] font-bold">
-          {t.arrivalNote}
-        </label>
-        <input
-          id={`${id}-note`}
-          type="text"
-          autoComplete="off"
-          maxLength={ARRIVAL_LIMITS.note}
-          placeholder={t.arrivalNotePlaceholder}
-          value={note}
-          onChange={event => setNote(event.target.value)}
-          className={cn(FIELD, FOCUS)}
-        />
-      </div>
 
       <div className="flex flex-wrap items-center gap-2">
         {editing && (

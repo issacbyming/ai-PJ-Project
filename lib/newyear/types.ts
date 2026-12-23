@@ -62,7 +62,7 @@ export type TrashEntry =
     })
 
 /** 自動翻譯的是哪一種內容：卡片標題、時段名稱、留言、帳務的支出名稱、到達登記的補充、角色卡的六格 */
-export type TranslationKind = 'item' | 'slot' | 'comment' | 'expense' | 'arrival' | 'card-k1' | 'card-k2' | 'card-k3' | 'card-a1' | 'card-a2' | 'card-a3'
+export type TranslationKind = 'item' | 'slot' | 'comment' | 'expense' | 'arrival' | 'arrival-2' | 'card-k1' | 'card-k2' | 'card-k3' | 'card-a1' | 'card-a2' | 'card-a3'
 
 /**
  * 一筆內容的翻譯（資料表 ny_translations）。source 是翻譯當下的原文：

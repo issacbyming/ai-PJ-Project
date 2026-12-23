@@ -7,10 +7,10 @@
  */
 import type Anthropic from '@anthropic-ai/sdk'
 
-export type TranslateKind = 'item' | 'slot' | 'comment' | 'expense' | 'arrival' | 'card-k1' | 'card-k2' | 'card-k3' | 'card-a1' | 'card-a2' | 'card-a3'
+export type TranslateKind = 'item' | 'slot' | 'comment' | 'expense' | 'arrival' | 'arrival-2' | 'card-k1' | 'card-k2' | 'card-k3' | 'card-a1' | 'card-a2' | 'card-a3'
 export type SourceLang = 'zh' | 'fr' | 'other'
 
-export const TRANSLATE_KINDS: TranslateKind[] = ['item', 'slot', 'comment', 'expense', 'arrival', 'card-k1', 'card-k2', 'card-k3', 'card-a1', 'card-a2', 'card-a3']
+export const TRANSLATE_KINDS: TranslateKind[] = ['item', 'slot', 'comment', 'expense', 'arrival', 'arrival-2', 'card-k1', 'card-k2', 'card-k3', 'card-a1', 'card-a2', 'card-a3']
 /** 一次最多幾筆 */
 export const MAX_REFS = 12
 /** 過去 24 小時最多翻幾筆，超過就回 429、不呼叫模型 */
