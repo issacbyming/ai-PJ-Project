@@ -81,7 +81,7 @@ export interface TranslationRow {
 export const TRANSLATION_COLUMNS = 'kind, ref_id, source, source_lang, zh, fr'
 
 const KINDS: string[] = [
-  'item', 'slot', 'comment', 'expense', 'arrival',
+  'item', 'slot', 'comment', 'expense', 'arrival', 'arrival-2',
   'card-k1', 'card-k2', 'card-k3', 'card-a1', 'card-a2', 'card-a3'
 ]
 

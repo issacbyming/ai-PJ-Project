@@ -361,8 +361,14 @@ const zh = {
   arrivalName: '名字',
   arrivalNamePlaceholder: '例如：妹妹、小明',
   arrivalNameHint: '幾個人一起到，用「、」隔開，會一人記一筆。',
-  arrivalNote: '補充',
-  arrivalNotePlaceholder: '例如：搭高鐵，要人接（可以空著）',
+  arrivalWhen: { 1: '12/31 幾點到新坡', 2: '1/1 幾點到宜蘭三星' } as Record<DayId, string>,
+  arrivalNote: '補充（可以空著）',
+  arrivalNotePlaceholder: {
+    1: '例如：下課後搭高鐵',
+    2: '例如：要人接'
+  } as Record<DayId, string>,
+  arrivalGroup: '跟大家一起從新坡過去',
+  arrivalGroupShort: '一起出發',
   arrivalUnset: '還沒決定',
   arrivalTbd: '會來，時間未定',
   arrivalNo: '不會來',
@@ -729,8 +735,17 @@ const fr: Dict = {
   arrivalName: 'Prénom',
   arrivalNamePlaceholder: `ex.${NB}: Sophie, Paul`,
   arrivalNameHint: `Vous arrivez à plusieurs${NNB}? Sépare les prénoms par une virgule.`,
-  arrivalNote: 'Précisions',
-  arrivalNotePlaceholder: `ex.${NB}: en train (facultatif)`,
+  arrivalWhen: {
+    1: `31/12${NB}: arrivée à Xinpo`,
+    2: `1/1${NB}: arrivée à Sanxing`
+  },
+  arrivalNote: 'Précisions (facultatif)',
+  arrivalNotePlaceholder: {
+    1: `ex.${NB}: en train`,
+    2: `ex.${NB}: à chercher à la gare`
+  },
+  arrivalGroup: 'Avec le groupe (de Xinpo)',
+  arrivalGroupShort: 'En groupe',
   arrivalUnset: 'Pas encore décidé',
   arrivalTbd: 'Je viens, heure à préciser',
   arrivalNo: 'Je ne viens pas',
